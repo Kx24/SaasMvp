@@ -43,6 +43,15 @@ class SecurityHeadersDictTestCase(TestCase):
         self.assertIn('https://unpkg.com', directives['script-src'])
         self.assertIn('https://res.cloudinary.com', directives['img-src'])
 
+    def test_script_src_allows_alpine_standard_build(self):
+        """
+        #CONS-14: la build estándar de Alpine.js evalúa cada directiva
+        con new Function(). Sin 'unsafe-eval' todo lo interactivo de los
+        temas (menú móvil, formulario multistep, panel de servicios) muere
+        en producción con EvalError.
+        """
+        self.assertIn("'unsafe-eval'", CONTENT_SECURITY_POLICY['DIRECTIVES']['script-src'])
+
     def test_frame_ancestors_matches_x_frame_options_deny(self):
         self.assertEqual(CONTENT_SECURITY_POLICY['DIRECTIVES']['frame-ancestors'], ["'none'"])
 

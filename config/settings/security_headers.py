@@ -20,6 +20,19 @@ inline, así que "unsafe-inline" es inevitable sin una reescritura grande
 de esos 11 archivos. No es la política más estricta posible; es la que
 no rompe nada real hoy.
 
+`script-src` también necesita 'unsafe-eval' (#CONS-14, 2026-11-28):
+la build estándar de Alpine.js (`cdn.min.js`) compila cada expresión
+(`x-data`, `x-show`, `@click`...) con `new Function()`. Sin 'unsafe-eval'
+Alpine tira EvalError en cada directiva y TODO lo interactivo muere en
+producción: menú hamburguesa abierto fijo, formulario multistep con los 4
+pasos visibles a la vez, panel de servicios que no abre. Pasó en el
+primer deploy con esta CSP (cf3ef2e, 2026-11-27) -- desarrollo no carga
+CSPMiddleware, por eso no se vio antes. La salida sin 'unsafe-eval' es la
+build CSP de Alpine (`@alpinejs/csp`), que exige mover cada expresión
+inline a `Alpine.data()` en todos los temas: reescritura grande, queda
+como deuda (SEC-20). Con 'unsafe-inline' ya presente, 'unsafe-eval' suma
+poca superficie real.
+
 `/checkout/` queda EXCLUIDO a propósito: el SDK de MercadoPago (Checkout
 Bricks, ver apps/orders/templates/orders/checkout.html) crea iframes de
 Secure Fields cuyo dominio exacto no está documentado públicamente por
@@ -29,14 +42,14 @@ el cobro en silencio, el mismo tipo de riesgo que ya mordió una vez en
 el sandbox real de MP (mismo cabo suelto pendiente que #AUD-07/#PAY-03,
 requiere credenciales de test) -- no se hace a ciegas.
 """
-from csp.constants import NONE, SELF, UNSAFE_INLINE
+from csp.constants import NONE, SELF, UNSAFE_EVAL, UNSAFE_INLINE
 
 CONTENT_SECURITY_POLICY = {
     "EXCLUDE_URL_PREFIXES": ["/checkout/"],
     "DIRECTIVES": {
         "default-src": [SELF],
         "script-src": [
-            SELF, UNSAFE_INLINE,
+            SELF, UNSAFE_INLINE, UNSAFE_EVAL,
             "https://cdn.jsdelivr.net",
             "https://unpkg.com",
             "https://www.googletagmanager.com",

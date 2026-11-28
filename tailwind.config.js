@@ -22,15 +22,27 @@
  * `var(--amarillo-dorado)` en estilos inline. Config de Tailwind muerta,
  * no se migra.
  */
+/*
+ * Canal alfa (#CONS-14, 2026-11-28): con el color como `var(--x)` a
+ * secas, Tailwind 3 no puede aplicar modificadores de opacidad y descarta
+ * EN SILENCIO cada `bg-primary/60`, `ring-primary/20`, `from-primary/10`...
+ * (~60 usos en templates/; p.ej. 4 de las 6 barras del gráfico del hero de
+ * andesscale salían sin fondo). `<alpha-value>` lo reemplaza Tailwind por
+ * la opacidad (o 1 sin modificador); color-mix() la aplica sobre la
+ * variable sin exigir que ClientSettings guarde el color en canales RGB.
+ */
+const brand = (cssVar) =>
+  `color-mix(in srgb, var(${cssVar}) calc(<alpha-value> * 100%), transparent)`;
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  content: ['./templates/**/*.html'],
+  content: ['./templates/**/*.html', './apps/**/templates/**/*.html', './static/js/**/*.js'],
   theme: {
     extend: {
       colors: {
-        primary: 'var(--color-primary)',
-        secondary: 'var(--color-secondary)',
-        accent: 'var(--color-accent)',
+        primary: brand('--color-primary'),
+        secondary: brand('--color-secondary'),
+        accent: brand('--color-accent'),
       },
       fontFamily: {
         sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],

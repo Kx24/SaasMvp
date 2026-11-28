@@ -31,3 +31,11 @@ EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 # Las imágenes se guardarán en /media/
 # Herramientas de desarrollo (#SEC-10): solo en requirements-dev.txt, no en producción.
 INSTALLED_APPS = [*INSTALLED_APPS, 'django_extensions']
+
+# CSP de producción en local, opt-in (#CONS-14): `DEV_CSP=1 python manage.py
+# runserver`. Desarrollo no carga CSPMiddleware por defecto y por eso el
+# EvalError de Alpine (falta de 'unsafe-eval') recién apareció en producción.
+# Mismo diccionario real que usa production.py, no una copia.
+if os.environ.get('DEV_CSP') == '1':
+    from .security_headers import CONTENT_SECURITY_POLICY  # noqa: F401
+    MIDDLEWARE = [*MIDDLEWARE, 'csp.middleware.CSPMiddleware']

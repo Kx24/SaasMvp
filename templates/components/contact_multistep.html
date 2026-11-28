@@ -10,7 +10,6 @@
 {% if not contact_disabled %}
 <div
   x-data="contactMultistep('{{ source|default:"page" }}')"
-  x-init="init()"
   class="w-full"
   id="contact-multistep-{{ source|default:'page' }}"
 >
@@ -360,7 +359,7 @@ function contactMultistep(formSource) {
     step3Subheading() { return { quote: 'Mientras más detalles, mejor podemos ayudarte', support: 'Describe el problema con el mayor detalle posible', general: 'Cualquier consulta es bienvenida' }[this.intent] || ''; },
     messageLabel()    { return { quote: 'Cuéntanos qué necesitas cotizar', support: 'Describe tu problema', general: 'Tu mensaje' }[this.intent] || 'Mensaje'; },
     messagePlaceholder() {
-      return { quote: 'Ej: Necesito instalar una sala eléctrica de 100kW en una bodega de 500m²...', support: 'Ej: Desde ayer el sistema no enciende. Intenté reiniciar y el error persiste...', general: 'Escribe tu consulta aquí...' }[this.intent] || 'Escribe tu mensaje...';
+      return { quote: 'Ej: Necesito un sitio web para mi empresa, con formulario de contacto y catálogo de servicios...', support: 'Ej: Desde ayer mi sitio no carga el formulario de contacto...', general: 'Escribe tu consulta aquí...' }[this.intent] || 'Escribe tu mensaje...';
     },
 
     async submitForm() {
@@ -382,7 +381,7 @@ function contactMultistep(formSource) {
 
       try {
         const res  = await fetch(this.submitUrl, { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: payload });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (data.ok)             this.step = 4;
         else if (res.status === 429) this.serverError = data.message || 'Demasiados intentos. Espera unos minutos.';
         else                     this.serverError = data.message || 'Ocurrió un error. Por favor intenta nuevamente.';
@@ -394,8 +393,8 @@ function contactMultistep(formSource) {
     },
 
     restart() {
-      this.step = 1; this.intent = ''; this.fields.accept = false; this.serverError = ''; this.honeypot = '';
-      this.fields  = { name: '', email: '', phone: '', company: '', message: '' };
+      this.step = 1; this.intent = ''; this.serverError = ''; this.honeypot = '';
+      this.fields  = { name: '', email: '', phone: '', company: '', message: '', accept: false };
       this.touched = { name: false, email: false, message: false };
     },
   };
