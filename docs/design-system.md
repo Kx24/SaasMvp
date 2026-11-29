@@ -49,6 +49,11 @@ Reglas duras (rompieron algo real, no son estilo):
   CSS es `<link rel="stylesheet" href="{% static 'css/output.css' %}">`,
   compilado por `npm run build:css` (ver `tailwind.config.js` y `build.sh`).
 - **Alpine.js con versión fijada** (`@3.16.2`), no `@3.x.x` flotante.
+- **Sin colores hex ni `style=""` nuevos en `templates/components/`** (`#COMP-06`):
+  `apps/core/tests/test_component_tokens.py` congela lo que existe en
+  `COMPONENT_STYLE_BASELINE.json` (mismo directorio) y falla si un archivo
+  sube su conteo o si uno nuevo trae alguno. Si un cambio lo baja, se ajusta
+  el JSON en el mismo commit: solo puede bajar. `:style` de Alpine no cuenta.
 
 Un tema nuevo que no siga este contrato simplemente no va a heredar paleta ni
 tipografía del tenant — el resto del sitio (componentes compartidos,

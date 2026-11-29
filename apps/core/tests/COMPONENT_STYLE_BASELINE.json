@@ -1,0 +1,78 @@
+{
+  "about.html": {
+    "hex": 26,
+    "style": 5
+  },
+  "contact.html": {
+    "hex": 17,
+    "style": 21
+  },
+  "contact_multistep.html": {
+    "hex": 0,
+    "style": 1
+  },
+  "cta.html": {
+    "hex": 10,
+    "style": 13
+  },
+  "hero_ctas.html": {
+    "hex": 2,
+    "style": 2
+  },
+  "hero_gallery.html": {
+    "hex": 0,
+    "style": 7
+  },
+  "hero_overlay_theme.html": {
+    "hex": 1,
+    "style": 2
+  },
+  "media_collection.html": {
+    "hex": 0,
+    "style": 2
+  },
+  "media_item.html": {
+    "hex": 1,
+    "style": 1
+  },
+  "navbar_cta.html": {
+    "hex": 0,
+    "style": 2
+  },
+  "services.html": {
+    "hex": 0,
+    "style": 6
+  },
+  "slots/footer_servelec.html": {
+    "hex": 1,
+    "style": 14
+  },
+  "slots/footer_stripe.html": {
+    "hex": 0,
+    "style": 1
+  },
+  "slots/gallery_caption.html": {
+    "hex": 0,
+    "style": 2
+  },
+  "slots/hero_ctas_servelec.html": {
+    "hex": 2,
+    "style": 0
+  },
+  "slots/hero_overlay.html": {
+    "hex": 1,
+    "style": 5
+  },
+  "slots/hero_overlay_theme_servelec.html": {
+    "hex": 1,
+    "style": 0
+  },
+  "slots/navbar_servelec.html": {
+    "hex": 7,
+    "style": 6
+  },
+  "slots/navbar_simple.html": {
+    "hex": 1,
+    "style": 1
+  }
+}
