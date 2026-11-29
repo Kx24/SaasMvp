@@ -22,6 +22,9 @@ un gate no ve: si el cambio cumple de verdad el DoD del spec y si es seguro merg
      hallazgo incidental que bloqueaba el DoD.
    - **Migraciones:** si las hay, son reversibles o el spec acepta que no lo sean; no borran datos
      que el spec no mande borrar.
+   - **Contrato visual** (si el spec lo trae): cada estado tiene su test de Playwright con el
+     nombre del contrato, o va a `revisar_humano`. Un estado implementado sin verificación, o una
+     fila del contrato sin implementar, es un `REJECT`.
    - **Cierre documental** hecho como indica el spec.
 4. Decide. Ante la duda entre aprobar algo dudoso y rechazar: rechaza con un motivo concreto que
    permita re-planificar. Un `REJECT` cuesta una card; un `APPROVE` malo llega a un PR.

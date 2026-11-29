@@ -8,7 +8,15 @@ interactiva con el modelo grande, junto al dueño del producto, antes de lanzar 
    resuelve con el dueño **antes** y la decisión se escribe en el spec.
 2. Leer el código y escribir un spec por card en `docs/agente/ronda<N>/BOLT-XX.md` con: contexto
    verificado (archivos y líneas), decisiones ya tomadas, qué hacer, qué no tocar, tests de rojo
-   (labels exactos), DoD verificable y cierre documental.
+   (labels exactos), DoD verificable y cierre documental. Partir de `docs/agente/PLANTILLA_BOLT.md`.
+   - **Cards con UI** (templates, CSS, JS, textos visibles, pantallas del dashboard): el
+     **contrato visual** es obligatorio (`DOC-02`). Define los estados vacío / cargando / error /
+     éxito / sin permiso, la vista a 375 px y a ≥ 1024 px, el teclado y el foco, y cómo se
+     verifica cada estado: un test de Playwright con nombre exacto, o "a mano en el PR". Se
+     escribe con el dueño **antes** de lanzar la ronda: sin contrato, la card no entra a la cola.
+   - **Referencias (opcional, ≤ 30 min):** 2 o 3 capturas o notas de pantallas reales en
+     `docs/agente/ronda<N>/ref/BOLT-XX/`, con qué se toma y qué no. Nunca marca, colores ni textos
+     de terceros.
 3. Registrar la card en `docs/agente/ronda<N>/cola.json`:
 
 ```json
