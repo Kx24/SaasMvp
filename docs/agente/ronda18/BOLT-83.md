@@ -41,10 +41,9 @@
 - **CSP** (`config/settings/security_headers.py:47`):
   - `connect-src` no permite `https://api.cloudinary.com`, así que la subida de `BOLT-84` moriría
     en producción.
-  - `img-src` no permite `blob:` ni `https://img.youtube.com`.
-  - **Hallazgo:** la vista previa de la Galería actual (`partials/gallery_upload_area.html:36`,
-    `URL.createObjectURL`) ya está bloqueada en producción por la falta de `blob:`. Esta card la
-    arregla de paso.
+  - `img-src` no permite `https://img.youtube.com`.
+  - `img-src` ya permite `blob:` desde el hotfix `CONS-15` (2026-11-29), que arregló la vista
+    previa de la Galería. No hay que agregarlo.
 - El E2E corre con la CSP real y falla ante cualquier error de consola (`tests/e2e/fixtures.js`,
   `TOOL-09`). El tenant `dash-e2e` y el usuario `owner-e2e` se crean en
   `apps/tenants/management/commands/seed_e2e_tenants.py`.
@@ -68,7 +67,7 @@
   nombre accesible.
 - **Marca:** solo tokens y clases neutras (`slate`, `amber`); sin hex (`COMP-06` cuenta
   `templates/components/`; aquí aplica la misma regla).
-- **CSP:** sin hosts nuevos aparte de los tres de "Qué hacer", paso 4.
+- **CSP:** sin hosts nuevos aparte de los dos de "Qué hacer", paso 4.
 
 ## Qué hacer
 
@@ -98,9 +97,8 @@
    de play) en `menu_icon.html`.
 4. **CSP** (`security_headers.py`):
    - `connect-src` + `https://api.cloudinary.com` (subida directa firmada, `BOLT-84`).
-   - `img-src` + `blob:` (vistas previas locales; arregla la Galería actual) y
-     `https://img.youtube.com` (miniaturas de YouTube).
-   - Documenta las tres en el docstring del módulo.
+   - `img-src` + `https://img.youtube.com` (miniaturas de YouTube).
+   - Documenta las dos en el docstring del módulo.
 5. **Seed E2E:**
    - En `dash-e2e`: 2 imágenes (`MediaAsset` con un `public_id` ficticio en la carpeta del tenant)
      y 1 embed de YouTube.
@@ -134,7 +132,7 @@
   - `editor`/`viewer` son rechazados.
   - GET da 405.
 - El menú del dashboard muestra "Medios" antes de "Galería".
-- La CSP (`apps.core.tests.test_security_headers`) incluye los tres valores nuevos.
+- La CSP (`apps.core.tests.test_security_headers`) incluye los dos valores nuevos.
 
 E2E en `tests/e2e/media.spec.js` (archivo nuevo, con el `test` de `./fixtures`), con los nombres
 exactos del contrato visual.
@@ -146,13 +144,12 @@ exactos del contrato visual.
 - [ ] Cada fila del contrato visual con su verificación en verde.
 - [ ] `npx playwright test` en verde (CSP real, cero errores de consola). axe sin violaciones en
       Medios: agrega la pantalla al chequeo de a11y de `dashboard.spec.js`.
-- [ ] CSP con `api.cloudinary.com`, `blob:` e `img.youtube.com`, documentada.
+- [ ] CSP con `api.cloudinary.com` e `img.youtube.com`, documentada.
 - [ ] Cierre documental (ver `_CIERRE.md`):
   - `MOD-01` se **acota**: pantalla y borrado hechos; falta la subida múltiple (`BOLT-84`) y la
     parte 3.
   - Anota `MOD-01 (parte)` en el histórico.
-  - Anota el hallazgo de la vista previa de la Galería como arreglado.
 - [ ] En `revisar_humano`:
-  - "CSP de producción ampliada (`connect-src` api.cloudinary.com, `img-src` blob: e
+  - "CSP de producción ampliada (`connect-src` api.cloudinary.com, `img-src`
     img.youtube.com)."
   - "Borrado definitivo en Cloudinary: probar a mano en desarrollo con una imagen real."

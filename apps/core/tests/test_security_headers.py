@@ -57,6 +57,14 @@ class SecurityHeadersDictTestCase(TestCase):
         """
         self.assertIn("'unsafe-eval'", CONTENT_SECURITY_POLICY['DIRECTIVES']['script-src'])
 
+    def test_img_src_allows_local_blob_previews(self):
+        """
+        #CONS-15: la vista previa de la subida de la Galería del dashboard
+        (partials/gallery_upload_area.html) usa URL.createObjectURL(); sin
+        blob: en img-src la CSP de producción la bloquea.
+        """
+        self.assertIn('blob:', CONTENT_SECURITY_POLICY['DIRECTIVES']['img-src'])
+
     def test_frame_ancestors_matches_x_frame_options_deny(self):
         self.assertEqual(CONTENT_SECURITY_POLICY['DIRECTIVES']['frame-ancestors'], ["'none'"])
 

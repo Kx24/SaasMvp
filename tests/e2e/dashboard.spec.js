@@ -64,6 +64,22 @@ test.describe('dashboard', () => {
     }
   });
 
+  // CONS-15: la vista previa usa URL.createObjectURL (blob:). Con la CSP real,
+  // si img-src no permite blob: el navegador la bloquea y fixtures.js falla
+  // por el "Refused to load the image" de la consola.
+  test('galería: la vista previa de la imagen elegida se muestra', async ({ page }) => {
+    await login(page);
+    await page.goto(`${ORIGIN}/dashboard/gallery/`);
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      'base64');
+    await page.locator('input[type="file"][name="image"]').setInputFiles(
+      { name: 'preview.png', mimeType: 'image/png', buffer: png });
+    const preview = page.locator('img[src^="blob:"]');
+    await expect(preview).toBeVisible();
+    await expect.poll(() => preview.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+  });
+
   test('el contador de mensajes sin leer aparece en el menú', async ({ page }) => {
     await login(page);
     await expect(page.locator('aside nav a[href="/dashboard/contacts/"] .badge-primary')).toBeVisible();

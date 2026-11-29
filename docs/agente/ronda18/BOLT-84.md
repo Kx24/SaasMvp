@@ -1,7 +1,7 @@
 # BOLT-84 — `MOD-01` parte 2b de 3: subida múltiple con progreso y videos por URL
 
 > Segunda card de la parte 2. Depende de `BOLT-83` (pantalla Medios, `#media-uploader`, CSP con
-> `api.cloudinary.com` y `blob:`). Llena el uploader sobre los endpoints JSON de la parte 1, que
+> `api.cloudinary.com`; `blob:` ya está desde `CONS-15`). Llena el uploader sobre los endpoints JSON de la parte 1, que
 > **no cambian**.
 
 ## Decisiones del dueño (2026-11-29)
@@ -42,7 +42,8 @@
   de Alpine. El script del uploader va ahí, sin `defer`, para que su `alpine:init` se registre
   antes de que Alpine arranque.
 - **CSP real en E2E** (`TOOL-09`):
-  - `connect-src` ya incluye `api.cloudinary.com` e `img-src` incluye `blob:` (`BOLT-83`).
+  - `connect-src` ya incluye `api.cloudinary.com` (`BOLT-83`) e `img-src` incluye `blob:`
+    (`CONS-15`).
   - La build estándar de Alpine sigue necesitando `'unsafe-eval'` (`SEC-20`), pero **escribe la
     lógica como `Alpine.data('mediaUploader', …)`** en un archivo estático, no como objeto inline
     en `x-data`. Así queda lista para la build CSP de Alpine.
