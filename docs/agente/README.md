@@ -6,7 +6,7 @@ Desde la ronda 4 (2026-11-14). Las rondas 1–3 están en `docs/kanban_agente.md
 
 | Paso | Quién | Dónde |
 |---|---|---|
-| Planificar: elegir cards, resolver decisiones, escribir specs | Sesión interactiva con el modelo grande + tú | `docs/agente/ronda<N>/BOLT-XX.md`, `cola.json` |
+| Planificar: elegir cards, resolver decisiones, escribir specs | Sesión interactiva con el modelo grande + tú | `docs/agente/ronda<N>/BOLT-XX.md` (desde `docs/agente/PLANTILLA_BOLT.md`; contrato visual obligatorio en cards con UI, `DOC-02`), `cola.json` |
 | Implementar | `claude -p` con Sonnet 5.5, una sesión nueva por card | `.claude/workflows/02_dev_tester.md` |
 | Verificar | Código determinista, no un modelo | `scripts/gatekeeper.py --strict` + `--red-check` + control de alcance en `orchestrate.py` |
 | Validar contra el DoD | `claude -p` con Sonnet 5.5, solo lectura | `.claude/workflows/03_validador.md` |

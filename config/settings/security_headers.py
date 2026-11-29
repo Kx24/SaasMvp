@@ -33,6 +33,11 @@ inline a `Alpine.data()` en todos los temas: reescritura grande, queda
 como deuda (SEC-20). Con 'unsafe-inline' ya presente, 'unsafe-eval' suma
 poca superficie real.
 
+`img-src` permite `blob:` (#CONS-15, 2026-11-29): la vista previa de la
+subida de imágenes del dashboard (`URL.createObjectURL`) es un blob: local
+del propio navegador; sin él la CSP bloqueaba la vista previa de la Galería
+en producción. No abre ningún origen externo.
+
 `/checkout/` queda EXCLUIDO a propósito: el SDK de MercadoPago (Checkout
 Bricks, ver apps/orders/templates/orders/checkout.html) crea iframes de
 Secure Fields cuyo dominio exacto no está documentado públicamente por
@@ -56,7 +61,7 @@ CONTENT_SECURITY_POLICY = {
         ],
         "style-src": [SELF, UNSAFE_INLINE, "https://fonts.googleapis.com"],
         "font-src": [SELF, "https://fonts.gstatic.com"],
-        "img-src": [SELF, "data:", "https://res.cloudinary.com", "https://www.googletagmanager.com"],
+        "img-src": [SELF, "data:", "blob:", "https://res.cloudinary.com", "https://www.googletagmanager.com"],
         "connect-src": [SELF, "https://www.google-analytics.com", "https://analytics.google.com"],
         "frame-ancestors": [NONE],
         "base-uri": [SELF],
@@ -82,3 +87,23 @@ PERMISSIONS_POLICY = {
     "microphone": [],
     "usb": [],
 }
+
+
+_XFRAME = 'django.middleware.clickjacking.XFrameOptionsMiddleware'
+_SECURITY_MIDDLEWARE = (
+    'csp.middleware.CSPMiddleware',
+    'django_permissions_policy.PermissionsPolicyMiddleware',
+)
+
+
+def with_security_middleware(middleware):
+    """
+    Devuelve una copia de `middleware` con CSP + Permissions-Policy justo
+    después de XFrameOptionsMiddleware. Un solo cableado para producción,
+    e2e (#TOOL-09: Playwright corre contra la CSP real) y `DEV_CSP=1` en
+    desarrollo -- así ninguno de los tres puede quedar con una CSP distinta.
+    """
+    result = [m for m in middleware if m not in _SECURITY_MIDDLEWARE]
+    index = result.index(_XFRAME) + 1
+    result[index:index] = _SECURITY_MIDDLEWARE
+    return result

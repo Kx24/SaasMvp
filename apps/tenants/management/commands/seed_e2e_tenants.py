@@ -44,6 +44,16 @@ TENANTS = [
         'template': 'themes/default',
         'primary_color': '#0ea5e9',
     },
+    # TOOL-09: el slug `andesscale` de arriba usa themes/default (cubre ese
+    # tema); el tema real de andesscale.com (navbar_stripe, hero con
+    # gráfico, multistep) no tenía ningún E2E y fue el que rompió CONS-14.
+    {
+        'slug': 'andesscale-e2e',
+        'name': 'AndesScale Tema E2E',
+        'domain': 'andesscale-e2e.localhost',
+        'template': 'themes/andesscale',
+        'primary_color': '#3b82f6',
+    },
     {
         'slug': 'servelec-e2e',
         'name': 'Servelec E2E',

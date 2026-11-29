@@ -33,6 +33,8 @@ o borrando un test, bajando un umbral o agregando `# noqa` / `# nosec` sin que e
    `.claude/skills/andesscale-saas/SKILL.md`.
 2. Escribe primero los tests del spec y córrelos aislados para ver el rojo:
    `python manage.py test <label> -v 2` (`python` ya es el del venv del proyecto).
+   Si el spec trae **contrato visual**, cada fila con verificación `e2e: …` es un test de
+   Playwright con ese nombre exacto; implementa todos los estados, no solo el camino feliz.
 3. Implementa lo mínimo que cumple el DoD. Nada de refactors, abstracciones o limpieza fuera de
    lo que el spec lista.
 4. Corre la suite completa (`python manage.py test apps -v 1`), `python -m ruff check` en lo

@@ -1,0 +1,33 @@
+{
+  "ronda": 18,
+  "rama": "agent/ronda18",
+  "cards": [
+    {
+      "id": "BOLT-83",
+      "maestra": "MOD-01",
+      "titulo": "MOD-01 parte 2a: pantalla Medios, borrado y CSP",
+      "estado": "TODO",
+      "spec": "BOLT-83.md",
+      "red_tests": [
+        "apps.website.tests.test_media_dashboard",
+        "apps.core.tests.test_security_headers"
+      ],
+      "permite_migracion": false,
+      "deps_permitidas": [],
+      "rutas_permitidas_extra": []
+    },
+    {
+      "id": "BOLT-84",
+      "maestra": "MOD-01",
+      "titulo": "MOD-01 parte 2b: subida múltiple con progreso y videos por URL",
+      "estado": "TODO",
+      "spec": "BOLT-84.md",
+      "red_tests": [
+        "apps.website.tests.test_media_uploader"
+      ],
+      "permite_migracion": false,
+      "deps_permitidas": [],
+      "rutas_permitidas_extra": []
+    }
+  ]
+}

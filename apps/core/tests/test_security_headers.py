@@ -14,7 +14,12 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from apps.tenants.models import Client, Domain
-from config.settings.security_headers import CONTENT_SECURITY_POLICY, PERMISSIONS_POLICY
+from config.settings import e2e as e2e_settings
+from config.settings.security_headers import (
+    CONTENT_SECURITY_POLICY,
+    PERMISSIONS_POLICY,
+    with_security_middleware,
+)
 
 CSP_MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -52,6 +57,14 @@ class SecurityHeadersDictTestCase(TestCase):
         """
         self.assertIn("'unsafe-eval'", CONTENT_SECURITY_POLICY['DIRECTIVES']['script-src'])
 
+    def test_img_src_allows_local_blob_previews(self):
+        """
+        #CONS-15: la vista previa de la subida de la Galería del dashboard
+        (partials/gallery_upload_area.html) usa URL.createObjectURL(); sin
+        blob: en img-src la CSP de producción la bloquea.
+        """
+        self.assertIn('blob:', CONTENT_SECURITY_POLICY['DIRECTIVES']['img-src'])
+
     def test_frame_ancestors_matches_x_frame_options_deny(self):
         self.assertEqual(CONTENT_SECURITY_POLICY['DIRECTIVES']['frame-ancestors'], ["'none'"])
 
@@ -66,6 +79,33 @@ class SecurityHeadersDictTestCase(TestCase):
         (ver docstring de security_headers.py).
         """
         self.assertNotIn('payment', PERMISSIONS_POLICY)
+
+
+class SecurityMiddlewareWiringTestCase(TestCase):
+    """
+    #TOOL-09: la CSP no puede ser algo que solo exista en producción. El
+    EvalError de Alpine de CONS-14 pasó la suite Playwright entera porque
+    config.settings.e2e no cargaba CSPMiddleware.
+    """
+
+    def test_inserts_csp_and_permissions_right_after_xframe(self):
+        base = ['a', 'django.middleware.clickjacking.XFrameOptionsMiddleware', 'b']
+        self.assertEqual(with_security_middleware(base), [
+            'a', 'django.middleware.clickjacking.XFrameOptionsMiddleware',
+            'csp.middleware.CSPMiddleware',
+            'django_permissions_policy.PermissionsPolicyMiddleware', 'b',
+        ])
+        self.assertEqual(len(base), 3, 'no debe mutar la lista recibida')
+
+    def test_is_idempotent(self):
+        once = with_security_middleware(CSP_MIDDLEWARE[:8])
+        self.assertEqual(with_security_middleware(once), once)
+
+    def test_e2e_settings_serve_the_production_csp(self):
+        self.assertIn('csp.middleware.CSPMiddleware', e2e_settings.MIDDLEWARE)
+        self.assertIn('django_permissions_policy.PermissionsPolicyMiddleware', e2e_settings.MIDDLEWARE)
+        self.assertIs(e2e_settings.CONTENT_SECURITY_POLICY, CONTENT_SECURITY_POLICY)
+        self.assertIs(e2e_settings.PERMISSIONS_POLICY, PERMISSIONS_POLICY)
 
 
 @override_settings(
