@@ -53,7 +53,7 @@
     {% endblock %}
     
     <!-- Mensajes Flash -->
-    {% if messages %}
+    {% block messages %}{% if messages %}
     <div class="fixed top-20 right-4 z-50 space-y-2" id="messages">
         {% for message in messages %}
         <div class="px-6 py-3 rounded-lg shadow-lg transform transition-all duration-300 
@@ -65,8 +65,8 @@
         </div>
         {% endfor %}
     </div>
-    {% endif %}
-    
+    {% endif %}{% endblock %}
+
     <!-- Contenido Principal -->
     <main>
         {% block content %}{% endblock %}

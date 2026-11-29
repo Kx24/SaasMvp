@@ -28,8 +28,15 @@ document.addEventListener('alpine:init', () => {
             this.current = data;
             this.$nextTick(() => {
                 const panel = document.getElementById('service-detail-panel');
-                if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
             });
+        },
+
+        // Escapa antes de armar HTML: full_description viene del admin y se
+        // pinta con x-html -- sin esto un "<" del contenido rompe el panel
+        // (y es una vía de XSS almacenado si alguien carga HTML ahí).
+        escape(s) {
+            return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         },
 
         formatText(text) {
@@ -37,7 +44,7 @@ document.addEventListener('alpine:init', () => {
             const lines = text.split(/\r\n|\r|\n/);
             let html = '', inList = false;
             for (const raw of lines) {
-                const line = raw.trim();
+                const line = this.escape(raw.trim());
                 if (!line) { if (inList) { html += '</ul>'; inList = false; } continue; }
                 if (line.startsWith('-') || line.startsWith('•') || line.startsWith('*')) {
                     if (!inList) { html += '<ul class="space-y-2 mb-4">'; inList = true; }

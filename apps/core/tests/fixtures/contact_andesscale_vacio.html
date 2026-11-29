@@ -1,4 +1,4 @@
-<!-- 
+<!--
 ANDESSCALE — components/contact.html
    Dinámica: info de contacto desde client.settings.
    Formulario: include de partials/contact_form.html
@@ -8,12 +8,15 @@ ANDESSCALE — components/contact.html
 
 
 
+
 <section id="contacto" class="py-24 relative overflow-hidden">
+
     <div class="max-w-7xl mx-auto px-6 lg:px-8">
         <div class="grid lg:grid-cols-2 gap-16">
 
             <!-- Datos de contacto -->
             <div class="fade-up">
+                
                 <span class="inline-block px-4 py-1.5 bg-primary/10 text-primary text-sm font-semibold rounded-full mb-4">Contacto</span>
                 <h2 class="font-display text-4xl md:text-5xl font-bold text-slate-900 mb-6">
                     Hablemos de tu proyecto
@@ -24,7 +27,9 @@ ANDESSCALE — components/contact.html
                     
                 </p>
                 
+                
 
+                
                 <div class="space-y-6">
                     
 
@@ -32,11 +37,13 @@ ANDESSCALE — components/contact.html
 
                     
                 </div>
+                
             </div>
 
             <!-- Formulario -->
             <div class="fade-up" style="animation-delay:0.2s;">
-                <div class="stripe-card rounded-2xl p-8">
+                
+                <div class="stripe-card rounded-2xl p-5 sm:p-8">
                     <!--
   templates/components/contact_multistep.html
   Formulario multi-step — Tailwind CSS puro, sin <style> propio.
@@ -49,7 +56,6 @@ ANDESSCALE — components/contact.html
 
 <div
   x-data="contactMultistep('page')"
-  x-init="init()"
   class="w-full"
   id="contact-multistep-page"
 >
@@ -374,7 +380,7 @@ function contactMultistep(formSource) {
     touched: { name: false, email: false, message: false },
     formSource: formSource || 'page',
     submitUrl:  '/contact/submit/',
-    csrfToken:  'FZXv1A9RkZvjdpZQcD1uPeNtfSj8vtbuetg1ZxFkypeq00q97e66uhZ0brTZHmsZ',
+    csrfToken:  'Ic6q8laMmf6hr2IStSAtdbnY05H3jsfUQU8SijdkJ3rcFOf73KWGl2YNx3Q2ZyQO',
 
     init() {
       this.$watch('step', (val) => {
@@ -399,7 +405,7 @@ function contactMultistep(formSource) {
     step3Subheading() { return { quote: 'Mientras más detalles, mejor podemos ayudarte', support: 'Describe el problema con el mayor detalle posible', general: 'Cualquier consulta es bienvenida' }[this.intent] || ''; },
     messageLabel()    { return { quote: 'Cuéntanos qué necesitas cotizar', support: 'Describe tu problema', general: 'Tu mensaje' }[this.intent] || 'Mensaje'; },
     messagePlaceholder() {
-      return { quote: 'Ej: Necesito instalar una sala eléctrica de 100kW en una bodega de 500m²...', support: 'Ej: Desde ayer el sistema no enciende. Intenté reiniciar y el error persiste...', general: 'Escribe tu consulta aquí...' }[this.intent] || 'Escribe tu mensaje...';
+      return { quote: 'Ej: Necesito un sitio web para mi empresa, con formulario de contacto y catálogo de servicios...', support: 'Ej: Desde ayer mi sitio no carga el formulario de contacto...', general: 'Escribe tu consulta aquí...' }[this.intent] || 'Escribe tu mensaje...';
     },
 
     async submitForm() {
@@ -421,7 +427,7 @@ function contactMultistep(formSource) {
 
       try {
         const res  = await fetch(this.submitUrl, { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: payload });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (data.ok)             this.step = 4;
         else if (res.status === 429) this.serverError = data.message || 'Demasiados intentos. Espera unos minutos.';
         else                     this.serverError = data.message || 'Ocurrió un error. Por favor intenta nuevamente.';
@@ -433,8 +439,8 @@ function contactMultistep(formSource) {
     },
 
     restart() {
-      this.step = 1; this.intent = ''; this.fields.accept = false; this.serverError = ''; this.honeypot = '';
-      this.fields  = { name: '', email: '', phone: '', company: '', message: '' };
+      this.step = 1; this.intent = ''; this.serverError = ''; this.honeypot = '';
+      this.fields  = { name: '', email: '', phone: '', company: '', message: '', accept: false };
       this.touched = { name: false, email: false, message: false };
     },
   };
@@ -443,6 +449,7 @@ function contactMultistep(formSource) {
 
 
                 </div>
+                
             </div>
 
         </div>

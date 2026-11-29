@@ -127,20 +127,25 @@ ANDESSCALE — components/about.html
                 {% if about.description %}
                 <div class="text-slate-600 space-y-4 mb-8 prose prose-slate">{{ about.description|linebreaks }}</div>
                 {% endif %}
-                <div class="grid grid-cols-3 gap-8 pt-8 border-t border-slate-200">
+                {# Datos verificables del modelo comercial (MASTER_PLAN §3-4), no#}
+{#                   métricas de vanidad sin respaldo ("+ Confianza", "100% satisfechos"). #}
+                <dl class="grid grid-cols-3 gap-4 sm:gap-8 pt-8 border-t border-slate-200">
                     <div>
-                        <div class="font-display text-3xl font-bold text-gradient">+</div>
-                        <div class="text-sm text-slate-500 mt-1">Confianza</div>
+                        <dt class="sr-only">Modalidad de pago</dt>
+                        <dd class="font-display text-2xl sm:text-3xl font-bold text-gradient">1 pago</dd>
+                        <dd class="text-sm text-slate-500 mt-1">Sin suscripción mensual</dd>
                     </div>
                     <div>
-                        <div class="font-display text-3xl font-bold text-gradient">5+</div>
-                        <div class="text-sm text-slate-500 mt-1">Compromiso</div>
+                        <dt class="sr-only">Mantención</dt>
+                        <dd class="font-display text-2xl sm:text-3xl font-bold text-gradient">12 meses</dd>
+                        <dd class="text-sm text-slate-500 mt-1">De mantención incluida</dd>
                     </div>
                     <div>
-                        <div class="font-display text-3xl font-bold text-gradient">100%</div>
-                        <div class="text-sm text-slate-500 mt-1">Clientes satisfechos</div>
+                        <dt class="sr-only">Tiempo de respuesta</dt>
+                        <dd class="font-display text-2xl sm:text-3xl font-bold text-gradient">&lt; 24 h</dd>
+                        <dd class="text-sm text-slate-500 mt-1">Tiempo de respuesta</dd>
                     </div>
-                </div>
+                </dl>
             </div>
 
             <div class="relative fade-up" style="animation-delay:0.2s;">

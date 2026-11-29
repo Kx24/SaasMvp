@@ -9,7 +9,7 @@
 |---|---|---|
 | Transporte | HTTPS forzado, HSTS 1 año con subdominios y preload | `config/settings/production.py` (`SECURE_SSL_REDIRECT`, `SECURE_HSTS_*`) |
 | Cookies | `Secure`, `HttpOnly` en sesión, `SameSite=Lax`, sin dominio compartido entre tenants; sesión de 2 h que expira al cerrar el navegador | `production.py`, `base.py` |
-| Cabeceras | CSP y Permissions-Policy (excepto `/checkout/`, ver `SEC-09`), `X-Frame-Options: DENY`, `nosniff` | `config/settings/security_headers.py` |
+| Cabeceras | CSP (con `'unsafe-inline'`/`'unsafe-eval'` en scripts, ver `SEC-20`) y Permissions-Policy (excepto `/checkout/`, ver `SEC-09`), `X-Frame-Options: DENY`, `nosniff` | `config/settings/security_headers.py` |
 | Hosts | `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS` derivados de una sola lista de dominios | `production.py` |
 | Configuración | `DEBUG=False` fijo; arranque falla sin `SECRET_KEY` ni credenciales SMTP; `manage.py check --deploy` sin hallazgos reales | `production.py`, tests en `apps/core/tests/test_production_settings.py` |
 | Aislamiento | Dashboard exige pertenencia al tenant; login cruzado rechazado; suite de aislamiento por HTTP (IDOR incluido) | `apps/accounts/decorators.py`, `apps/tenants/tests_isolation.py`, `apps/website/tests/` |
@@ -35,6 +35,7 @@ Cerrados en las rondas 4 a 12: `SEC-05`/`SEC-05b`, `SEC-06`, `SEC-07`, `SEC-08`,
 |---|---|---|---|---|
 | `SEC-13` | P1 | `/superadmin/` sin segundo factor y fuera del rate limiter propio | `config/urls.py:16`; `RateLimiter` solo en `client_login` | Fuerza bruta contra la cuenta con más privilegios |
 | `SEC-09` | P2 (bloqueada) | `/checkout/` excluido de la CSP | `security_headers.py` | Requiere sandbox real de MercadoPago |
+| `SEC-20` | P3 | `script-src` con `'unsafe-eval'` (`CONS-14`, 2026-11-28): la build estándar de Alpine.js lo exige | `security_headers.py` | Bajo mientras exista `'unsafe-inline'`; salida = build `@alpinejs/csp` moviendo cada expresión inline a `Alpine.data()` en todos los temas |
 | `OPS-05` | P3 | Rate limiter sobre cache en memoria del proceso | `apps/core/rate_limit.py` | Se reinicia en cada deploy y no se comparte entre procesos |
 | `DB-02` | P1 | Sin backup con restore probado | — | Pérdida de datos irrecuperable |
 
