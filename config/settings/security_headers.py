@@ -82,3 +82,23 @@ PERMISSIONS_POLICY = {
     "microphone": [],
     "usb": [],
 }
+
+
+_XFRAME = 'django.middleware.clickjacking.XFrameOptionsMiddleware'
+_SECURITY_MIDDLEWARE = (
+    'csp.middleware.CSPMiddleware',
+    'django_permissions_policy.PermissionsPolicyMiddleware',
+)
+
+
+def with_security_middleware(middleware):
+    """
+    Devuelve una copia de `middleware` con CSP + Permissions-Policy justo
+    después de XFrameOptionsMiddleware. Un solo cableado para producción,
+    e2e (#TOOL-09: Playwright corre contra la CSP real) y `DEV_CSP=1` en
+    desarrollo -- así ninguno de los tres puede quedar con una CSP distinta.
+    """
+    result = [m for m in middleware if m not in _SECURITY_MIDDLEWARE]
+    index = result.index(_XFRAME) + 1
+    result[index:index] = _SECURITY_MIDDLEWARE
+    return result

@@ -7,13 +7,16 @@
 //   - servelec:   formulario simple (POST clásico, partials/contact_form.html)
 //   - ranchocachimba: sin formulario todavía (#RC-07) -- el contacto es WhatsApp
 //
+// Toda la suite corre con la CSP de producción y falla ante errores de
+// consola (fixtures.js, #TOOL-09).
+//
 // Cada tenant navega directo a su propio subdominio *.localhost (resuelve
 // a 127.0.0.1 por RFC 6761, sin tocar /etc/hosts) para que
 // TenantMiddleware lo resuelva contra db_e2e.sqlite3 (sembrada por
 // apps/tenants/management/commands/seed_e2e_tenants.py). Un override del
 // header Host (extraHTTPHeaders) no funciona: Chromium lo rechaza con
 // ERR_INVALID_ARGUMENT.
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./fixtures');
 const fs = require('fs');
 const path = require('path');
 
@@ -21,6 +24,8 @@ const PORT = 8811;
 
 const ALL_TENANTS = [
   { slug: 'andesscale', host: 'andesscale.localhost', contactFlow: 'multistep' },
+  // TOOL-09: tema real de andesscale.com (el slug `andesscale` usa themes/default).
+  { slug: 'andesscale-e2e', host: 'andesscale-e2e.localhost', contactFlow: 'multistep', alpineUi: true },
   { slug: 'servelec-e2e', host: 'servelec-e2e.localhost', contactFlow: 'simple' },
   { slug: 'ranchocachimba-e2e', host: 'ranchocachimba-e2e.localhost', contactFlow: 'whatsapp' },
 ];
@@ -123,6 +128,43 @@ for (const tenant of TENANTS) {
 
         expect(response.status()).toBe(200);
         await expect(section.getByText('¡Listo!')).toBeVisible();
+      });
+    }
+
+    if (tenant.alpineUi) {
+      // TOOL-09: los tres síntomas de CONS-14 (Alpine muerto por la CSP).
+      test('menú móvil cerrado al cargar, abre y cierra con Escape', async ({ page }) => {
+        await page.setViewportSize({ width: 375, height: 812 });
+        await page.goto('/');
+
+        const toggle = page.locator('button[aria-controls="mobile-menu"]');
+        const menu = page.locator('#mobile-menu');
+        await expect(menu).toBeHidden();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+        await toggle.click();
+        await expect(menu).toBeVisible();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+        await page.keyboard.press('Escape');
+        await expect(menu).toBeHidden();
+      });
+
+      test('una tarjeta de servicio abre su detalle', async ({ page }) => {
+        await page.goto('/');
+
+        const card = page.locator('#servicios [role="button"][aria-expanded]').first();
+        await expect(card).toHaveAttribute('aria-expanded', 'false');
+        await card.click();
+        await expect(card).toHaveAttribute('aria-expanded', 'true');
+      });
+
+      test('el formulario multistep muestra un solo paso al cargar', async ({ page }) => {
+        await page.goto('/');
+
+        const section = page.locator('#contacto');
+        await expect(section.getByText('¡Listo!')).toBeHidden();
+        await expect(section.locator('#ms-message')).toBeHidden();
       });
     }
 

@@ -37,5 +37,9 @@ INSTALLED_APPS = [*INSTALLED_APPS, 'django_extensions']
 # EvalError de Alpine (falta de 'unsafe-eval') recién apareció en producción.
 # Mismo diccionario real que usa production.py, no una copia.
 if os.environ.get('DEV_CSP') == '1':
-    from .security_headers import CONTENT_SECURITY_POLICY  # noqa: F401
-    MIDDLEWARE = [*MIDDLEWARE, 'csp.middleware.CSPMiddleware']
+    from .security_headers import (  # noqa: F401
+        CONTENT_SECURITY_POLICY,
+        PERMISSIONS_POLICY,
+        with_security_middleware,
+    )
+    MIDDLEWARE = with_security_middleware(MIDDLEWARE)

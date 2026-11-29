@@ -5,7 +5,7 @@
 // servidor E2E de #TOOL-01, no un mock) para los 2 temas que existen en
 // develop (servelec, andesscale) más el login (compartido por todos los
 // tenants). ranchocachimba no existe en esta branch (ver smoke.spec.js).
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./fixtures');
 const AxeBuilder = require('@axe-core/playwright').default;
 
 const PORT = 8811;
@@ -13,10 +13,14 @@ const PORT = 8811;
 const PAGES = [
   { name: 'servelec home', host: 'servelec-e2e.localhost', path: '/' },
   { name: 'andesscale home', host: 'andesscale.localhost', path: '/' },
+  { name: 'andesscale tema real (TOOL-09)', host: 'andesscale-e2e.localhost', path: '/' },
   { name: 'solicitud de derechos (LEY-02)', host: 'servelec-e2e.localhost', path: '/privacidad/solicitud/' },
   { name: 'login (compartido)', host: 'servelec-e2e.localhost', path: '/auth/login/' },
 ];
 
+// preload: false (#TOOL-09): con la CSP real, axe descarga por fetch las hojas
+// cross-origin (Google Fonts) para su regla css-orientation-lock y connect-src lo
+// bloquea. Es tráfico de la herramienta, no de la página: se apaga esa precarga.
 for (const target of PAGES) {
   test(`a11y: ${target.name} sin violaciones WCAG2A/AA`, async ({ page }) => {
     await page.goto(`http://${target.host}:${PORT}${target.path}`);
@@ -33,6 +37,7 @@ for (const target of PAGES) {
     ));
 
     const results = await new AxeBuilder({ page })
+      .options({ preload: false }) // antes de withTags: options() reemplaza runOnly
       .withTags(['wcag2a', 'wcag2aa'])
       .analyze();
 

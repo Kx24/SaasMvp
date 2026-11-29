@@ -18,3 +18,15 @@ DATABASES = {
 # Playwright lo sobreescribe por request, no necesita estar en ALLOWED_HOSTS
 # porque TenantMiddleware reemplaza esa validación por lookup en Domain.
 ALLOWED_HOSTS = ['*']
+
+# CSP y Permissions-Policy de producción, siempre (#TOOL-09). Sin esto la
+# suite Playwright pasó en verde con el EvalError de Alpine que rompió
+# andesscale.com en CONS-14. Mismo diccionario y mismo cableado que
+# production.py, vía el helper compartido.
+from .security_headers import (  # noqa: E402,F401
+    CONTENT_SECURITY_POLICY,
+    PERMISSIONS_POLICY,
+    with_security_middleware,
+)
+
+MIDDLEWARE = with_security_middleware(MIDDLEWARE)  # noqa: F405
