@@ -1,12 +1,19 @@
 import logging
 
 from django.contrib import messages
+from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
 
 from apps.accounts.decorators import tenant_permission_required
 from apps.core.tenant_objects import tenant_object_or_404
-from apps.tenants.modules import ModuleLimitReached, check_limit, limit_for, module_required
+from apps.tenants.modules import (
+    ModuleLimitReached,
+    check_limit,
+    is_enabled,
+    limit_for,
+    module_required,
+)
 
 from ..forms import GalleryItemForm
 from ..models import GalleryItem, Section, Service
@@ -17,6 +24,15 @@ logger = logging.getLogger(__name__)
 # ============================================================
 # DASHBOARD - GALERÍA
 # ============================================================
+
+def _require_gallery_module_for(request, role):
+    """#CONS-16: estas vistas atienden fotos de la Portada (hero), de un
+    servicio y de la galería. Solo las de la galería exigen el módulo
+    Galería; antes el decorador lo exigía para todas y la Portada daba 404
+    con `enable_gallery` apagado."""
+    if role == 'gallery' and not is_enabled(request.client, 'gallery'):
+        raise Http404('Módulo no disponible.')
+
 
 def _gallery_item_redirect_url(item):
     """URL (resuelta, usable en redirect() y en templates) a la que volver
@@ -65,7 +81,6 @@ def dashboard_gallery(request):
  
  
 @tenant_permission_required('edit_content')
-@module_required('gallery')
 def gallery_item_add(request):
     """
     Subir nueva imagen. Maneja image manualmente via Cloudinary —
@@ -91,6 +106,7 @@ def gallery_item_add(request):
         gallery_type = request.POST.get('gallery_type', 'gallery')
         if gallery_type not in ('hero', 'gallery'):
             gallery_type = 'gallery'
+        _require_gallery_module_for(request, gallery_type)
         section, _ = Section.objects.get_or_create(
             client=client,
             section_type=gallery_type,
@@ -171,10 +187,10 @@ def gallery_item_add(request):
  
  
 @tenant_permission_required('edit_content')
-@module_required('gallery')
 def gallery_item_edit(request, item_id):
     client = request.client
     item = tenant_object_or_404(request, GalleryItem, id=item_id)
+    _require_gallery_module_for(request, item.role)
     redirect_url = _gallery_item_redirect_url(item)
 
     if request.method == 'POST':
@@ -225,12 +241,12 @@ def gallery_item_edit(request, item_id):
  
  
 @tenant_permission_required('delete_content')
-@module_required('gallery')
 def gallery_item_delete(request, item_id):
     """
     Eliminar ítem. Protege imágenes default contra eliminación.
     """
     item = tenant_object_or_404(request, GalleryItem, id=item_id)
+    _require_gallery_module_for(request, item.role)
 
     if item.is_default:
         messages.error(request, 'La imagen por defecto no puede eliminarse.')
@@ -246,12 +262,12 @@ def gallery_item_delete(request, item_id):
  
  
 @tenant_permission_required('edit_content')
-@module_required('gallery')
 def gallery_item_toggle(request, item_id):
     """
     Activar/desactivar ítem.
     """
     item = tenant_object_or_404(request, GalleryItem, id=item_id)
+    _require_gallery_module_for(request, item.role)
 
     if request.method == 'POST':
         item.is_active = not item.is_active

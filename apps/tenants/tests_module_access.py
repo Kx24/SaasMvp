@@ -75,11 +75,14 @@ class GalleryModuleAccessTests(ModuleAccessBase):
     def test_galeria_apagada_todas_las_urls_404_y_sin_enlaces(self):
         self.set_flags(enable_gallery=False)
         self.login('owner')
-        gallery_keys = set(modules.get_module('gallery').url_names)
+        # CONS-16: las rutas gallery_item_* son del módulo core (también
+        # sirven a la Portada y a los servicios); con una foto de la galería,
+        # o subiendo a la galería, siguen dando 404 con el módulo apagado.
+        self.assertEqual(set(modules.get_module('gallery').url_names), {'dashboard_gallery'})
         urls = self.gallery_urls()
-        self.assertEqual(set(urls), gallery_keys)
         for name, url in urls.items():
-            for method in (self.client.get, self.client.post):
+            methods = (self.client.post,) if name == 'gallery_item_add' else (self.client.get, self.client.post)
+            for method in methods:
                 self.assertEqual(method(url, HTTP_HOST=HOST_A).status_code, 404, name)
         html = self.menu_urls()
         self.assertNotIn(reverse('dashboard_gallery'), html)

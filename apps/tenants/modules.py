@@ -48,6 +48,12 @@ MODULES = (
             'dashboard_branding',
             'dashboard_portada',
             'edit_section_dashboard',
+            # CONS-16: fotos de Portada, servicios y galería; la vista exige el
+            # módulo Galería solo cuando la foto es de la galería.
+            'gallery_item_add',
+            'gallery_item_edit',
+            'gallery_item_delete',
+            'gallery_item_toggle',
         ),
         menu=(
             MenuEntry('Inicio', 'dashboard', 'home', 'view_dashboard', 10),
@@ -82,10 +88,6 @@ MODULES = (
         limit_noun='imágenes de galería',
         url_names=(
             'dashboard_gallery',
-            'gallery_item_add',
-            'gallery_item_edit',
-            'gallery_item_delete',
-            'gallery_item_toggle',
         ),
         menu=(
             MenuEntry('Galería', 'dashboard_gallery', 'images', 'edit_content', 50),
