@@ -9,6 +9,7 @@ El primer test mantiene la declaración honesta: renderiza la home real de
 cada tema con las tres cosas cargadas y exige que aparezca exactamente lo
 declarado. Si alguien cambia un hero.html sin tocar la declaración, falla.
 """
+import cloudinary
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
@@ -23,6 +24,17 @@ MARKERS = {
     'slideshow': 'marca-carrusel',
     'section_image': 'marca-imagen-seccion',
 }
+
+
+class CloudinaryConfiguredMixin:
+    """Los marcadores viajan en URLs de Cloudinary: sin cloud_name (CI) no se arman."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        previous = cloudinary.config().cloud_name
+        cloudinary.config(cloud_name='test-cloud')
+        cls.addClassCleanup(cloudinary.config, cloud_name=previous)
 
 
 def make_theme_tenant(template, slug):
@@ -41,7 +53,7 @@ def make_theme_tenant(template, slug):
     return Client.objects.select_related('settings').get(pk=client.pk)
 
 
-class ThemeHeroFeaturesMatchTemplatesTest(TestCase):
+class ThemeHeroFeaturesMatchTemplatesTest(CloudinaryConfiguredMixin, TestCase):
     def test_each_theme_renders_exactly_what_it_declares(self):
         for template, _label in Client.THEME_CHOICES:
             with self.subTest(theme=template):
@@ -63,7 +75,7 @@ class ThemeHeroFeaturesMatchTemplatesTest(TestCase):
         self.assertNotIn('slideshow', themes.hero_features(client))
 
 
-class PortadaShowsOnlyThemeFeaturesTest(TestCase):
+class PortadaShowsOnlyThemeFeaturesTest(CloudinaryConfiguredMixin, TestCase):
     def _login_owner(self, client):
         user = User.objects.create_user(username=f'own-{client.slug}', password='x-pass-123')
         UserProfile.objects.filter(user=user).update(client=client, role='owner')
