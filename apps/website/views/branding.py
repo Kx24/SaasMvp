@@ -10,6 +10,7 @@ from apps.core.template_resolver import render_tenant_template
 from apps.tenants.fonts import FONT_CHOICES
 from apps.tenants.forms import BrandingForm
 from apps.tenants.models import ClientSettings
+from apps.tenants.themes import hero_features
 
 from ..forms import GalleryItemForm
 from ..models import (
@@ -178,6 +179,7 @@ def dashboard_portada(request):
         'client': client,
         'settings': settings,
         'hero_section': hero_section,
+        'hero_features': hero_features(client),  # CONS-17
         'hero_items': hero_items,
         'hero_limit': hero_limit,
         'hero_at_limit': hero_used >= hero_limit,
