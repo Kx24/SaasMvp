@@ -363,7 +363,6 @@ LOGGING = {
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
-# Cuando un usuario no logueado intenta entrar a una zona protegida, mándalo aquí:
 # SEC-13 / BOLT-86: rate limit del login de /superadmin/ (fallos por IP+usuario)
 RATE_LIMIT_ADMIN_LOGIN_LIMIT = 5
 RATE_LIMIT_ADMIN_LOGIN_PERIOD = 900  # 15 minutos
@@ -373,6 +372,7 @@ RATE_LIMIT_ADMIN_LOGIN_PERIOD = 900  # 15 minutos
 ADMIN_OTP_REQUIRED = config('ADMIN_OTP_REQUIRED', default=False, cast=bool)
 OTP_TOTP_ISSUER = 'AndesScale'
 
+# Cuando un usuario no logueado intenta entrar a una zona protegida, mándalo aquí:
 LOGIN_URL = '/superadmin/login/'  
 
 # Opcional: A dónde ir después de loguearse si no hay 'next'
