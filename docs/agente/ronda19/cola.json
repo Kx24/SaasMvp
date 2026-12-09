@@ -1,0 +1,48 @@
+{
+  "ronda": 19,
+  "rama": "agent/ronda19",
+  "cards": [
+    {
+      "id": "BOLT-85",
+      "maestra": "MOD-01",
+      "titulo": "MOD-01 parte 3a: el pool referencia lo que el sitio ya usa",
+      "estado": "TODO",
+      "spec": "BOLT-85.md",
+      "red_tests": [
+        "apps.website.tests.test_media_pool_migration",
+        "apps.core.tests.test_cloudinary_shared_delete"
+      ],
+      "permite_migracion": true,
+      "deps_permitidas": [],
+      "rutas_permitidas_extra": []
+    },
+    {
+      "id": "BOLT-86",
+      "maestra": "SEC-13",
+      "titulo": "SEC-13 parte 1: rate limit en el login de /superadmin/",
+      "estado": "TODO",
+      "spec": "BOLT-86.md",
+      "red_tests": [
+        "apps.core.tests.test_admin_login_rate_limit"
+      ],
+      "permite_migracion": false,
+      "deps_permitidas": [],
+      "rutas_permitidas_extra": []
+    },
+    {
+      "id": "BOLT-87",
+      "maestra": "SEC-13",
+      "titulo": "SEC-13 parte 2: segundo factor (TOTP) en /superadmin/",
+      "estado": "TODO",
+      "spec": "BOLT-87.md",
+      "red_tests": [
+        "apps.core.tests.test_admin_otp"
+      ],
+      "permite_migracion": false,
+      "deps_permitidas": [
+        "django-otp"
+      ],
+      "rutas_permitidas_extra": []
+    }
+  ]
+}

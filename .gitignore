@@ -58,3 +58,6 @@ scripts/output/*
 # ─── Archivos de sistema ────────────────────────────
 .DS_Store
 Thumbs.db
+
+# Copia en texto del kanban para Gemini/Drive (derivada de KANBAN_PROYECTO.md)
+Documentacion/KANBAN_PROYECTO.txt
