@@ -33,14 +33,27 @@
       "id": "BOLT-86",
       "maestra": "SEC-13",
       "titulo": "SEC-13 parte 1: rate limit en el login de /superadmin/",
-      "estado": "TODO",
+      "estado": "DONE",
       "spec": "BOLT-86.md",
       "red_tests": [
         "apps.core.tests.test_admin_login_rate_limit"
       ],
       "permite_migracion": false,
       "deps_permitidas": [],
-      "rutas_permitidas_extra": []
+      "rutas_permitidas_extra": [],
+      "costo_usd": 0.51,
+      "tests": 1055,
+      "hallazgos": [
+        "Nit: en config/settings/base.py el bloque RATE_LIMIT_ADMIN_* quedó entre el comentario 'Cuando un usuario no logueado...' y LOGIN_URL, así que el comentario ya no describe la línea que tiene debajo.",
+        "Nit de formato: en apps/core/apps.py falta el espacio en `default_site ='...'` (ruff no lo marcó).",
+        "El límite es por IP+usuario, así que quien rote usuarios desde una misma IP no queda bloqueado. Es lo que dicta el spec, y la defensa parcial (cache en memoria, OPS-05) ya está documentada."
+      ],
+      "revisar_humano": [
+        "Probar a mano en dev /superadmin/login/ y /superadmin/ (el DoD lo pide y el dev solo lo cubrió con tests). Anotarlo en el PR.",
+        "Cambio en INSTALLED_APPS: 'django.contrib.admin' pasó a 'apps.core.apps.SecureAdminConfig'. Confirmar que check y el arranque en Render no muestran avisos.",
+        "Con el límite alcanzado, el login corre con una contraseña aleatoria forzada. Eso genera un intento de autenticación fallido real (por ejemplo señales user_login_failed). Es una decisión del dev que el spec no cubría.",
+        "Texto visible: el 429 muestra el error estándar de credenciales y no dice 'demasiados intentos', como pide el spec."
+      ]
     },
     {
       "id": "BOLT-87",

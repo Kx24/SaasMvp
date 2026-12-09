@@ -72,7 +72,7 @@ if RENDER_EXTERNAL_HOSTNAME:
 # =============================================================================
 
 INSTALLED_APPS = [
-    'django.contrib.admin',
+    'apps.core.apps.SecureAdminConfig',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
@@ -358,6 +358,10 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
 # Cuando un usuario no logueado intenta entrar a una zona protegida, mándalo aquí:
+# SEC-13 / BOLT-86: rate limit del login de /superadmin/ (fallos por IP+usuario)
+RATE_LIMIT_ADMIN_LOGIN_LIMIT = 5
+RATE_LIMIT_ADMIN_LOGIN_PERIOD = 900  # 15 minutos
+
 LOGIN_URL = '/superadmin/login/'  
 
 # Opcional: A dónde ir después de loguearse si no hay 'next'

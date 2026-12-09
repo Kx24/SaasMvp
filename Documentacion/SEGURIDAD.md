@@ -33,7 +33,7 @@ Cerrados en las rondas 4 a 12: `SEC-05`/`SEC-05b`, `SEC-06`, `SEC-07`, `SEC-08`,
 
 | Card | Prioridad | Hallazgo | Evidencia | Riesgo |
 |---|---|---|---|---|
-| `SEC-13` | P1 | `/superadmin/` sin segundo factor y fuera del rate limiter propio | `config/urls.py:16`; `RateLimiter` solo en `client_login` | Fuerza bruta contra la cuenta con más privilegios |
+| `SEC-13` | P1 | `/superadmin/` sin segundo factor y fuera del rate limiter propio | `config/urls.py:16`; `RateLimiter` solo en `client_login` | Fuerza bruta contra la cuenta con más privilegios. Estado: rate limit ✅ (`BOLT-86`, 5 fallos/15 min por IP+usuario, 429 genérico), TOTP pendiente (`BOLT-87`) |
 | `SEC-09` | P2 (bloqueada) | `/checkout/` excluido de la CSP | `security_headers.py` | Requiere sandbox real de MercadoPago |
 | `SEC-20` | P3 | `script-src` con `'unsafe-eval'` (`CONS-14`, 2026-11-28): la build estándar de Alpine.js lo exige | `security_headers.py` | Bajo mientras exista `'unsafe-inline'`; salida = build `@alpinejs/csp` moviendo cada expresión inline a `Alpine.data()` en todos los temas |
 | `OPS-05` | P3 | Rate limiter sobre cache en memoria del proceso | `apps/core/rate_limit.py` | Se reinicia en cada deploy y no se comparte entre procesos |

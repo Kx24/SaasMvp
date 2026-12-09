@@ -166,7 +166,7 @@ Las estimaciones no están medidas; recalibrar al cerrar cada fase.
 ### `SEC` — Ciberseguridad (detalle y evidencia en `SEGURIDAD.md`)
 | ID | Card | P | Esf. | Definición de hecho |
 |---|---|---|---|---|
-| `SEC-13` | Endurecer `/superadmin/` | P1 | M | Segundo factor (TOTP) y rate limit en su login |
+| `SEC-13` | Endurecer `/superadmin/` | P1 | M | Rate limit hecho (`BOLT-86`); falta segundo factor TOTP (`BOLT-87`) |
 
 ### `LEY` — Ley 21.719 (artículos y estado en `SEGURIDAD.md` §3; texto en `Ley-21719_13-DIC-2024.pdf`) — **P3: vigencia postergada al 15-oct-2027**
 | ID | Card | P | Esf. | Definición de hecho |
