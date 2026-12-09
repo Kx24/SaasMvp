@@ -61,3 +61,7 @@ Thumbs.db
 
 # Copia en texto del kanban para Gemini/Drive (derivada de KANBAN_PROYECTO.md)
 Documentacion/KANBAN_PROYECTO.txt
+
+# Temporales de Google Drive para escritorio (sincroniza Documentacion/)
+Documentacion/.tmp.driveupload/
+Documentacion/.tmp.drivedownload/
