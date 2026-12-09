@@ -42,9 +42,9 @@
   `Section.background_media`, `Service.image_media`, `GalleryItem.media`, todas hacia `MediaAsset`
   con `related_name='+'` (no se navega al revés; el conteo de uso se hace con consultas).
 - **`MediaAsset.legacy_import`** (`BooleanField`, `default=False`): los assets creados por esta
-  migración llevan `True` y **no cuentan** en `_usage_media` hasta la parte 3b. Así ningún tenant
-  queda sobre su cupo por la migración. (La 3b decide el cupo definitivo; ver "Pendiente de tu
-  decisión" en el cierre.)
+  migración llevan `True` y **no cuentan nunca** en `_usage_media`. **Decisión del dueño
+  (2026-12-08): el cupo cuenta solo las subidas desde ahora**, no las imágenes que el sitio ya tenía.
+  La 3b no reabre esto: solo debe mantener la exclusión cuando las subidas nuevas pasen por el pool.
 - **Regla de borrado compartida:** una imagen de Cloudinary se borra **solo si ninguna otra fila de
   la base la referencia**. La regla vive en una función única y la usan las señales y `media_delete`.
 - **`media_delete` rechaza borrar un medio en uso:** si alguna `Section`, `Service` o `GalleryItem`
@@ -138,5 +138,3 @@
 - `historico/KANBAN_HISTORICO.md`: fila `MOD-01 (parte 3a)`.
 - **Revisar a mano en el PR:** ensayar `0028` en una rama de Neon con datos reales **antes** de
   desplegar (`DB-02`/`OPS-07`): cuántos assets se crearon y que ninguno tenga `public_id` vacío.
-- **Pendiente de tu decisión (para la 3b):** ¿el cupo de medios cuenta también las imágenes que ya
-  estaban en el sitio, o solo las subidas desde ahora?
