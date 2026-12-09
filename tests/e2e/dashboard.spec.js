@@ -53,7 +53,7 @@ test.describe('dashboard', () => {
       els.map((a) => ({ label: a.textContent.trim(), href: a.getAttribute('href') })));
     const labels = links.map((l) => l.label);
     // Inicio, Marca, Portada, Secciones, Galería y Mensajes (galería activa en dash-e2e).
-    for (const expected of ['Inicio', 'Marca', 'Portada', 'Secciones', 'Galería', 'Mensajes']) {
+    for (const expected of ['Inicio', 'Marca', 'Portada', 'Secciones', 'Medios', 'Galería', 'Mensajes']) {
       expect(labels.some((l) => l.startsWith(expected)), `falta ${expected} en ${labels}`).toBe(true);
     }
 
@@ -94,6 +94,13 @@ test.describe('dashboard', () => {
   test('a11y: pantalla de secciones sin violaciones WCAG2A/AA', async ({ page }) => {
     await login(page);
     await page.goto(`${ORIGIN}/dashboard/sections/`);
+    const summary = await axeSummary(page);
+    expect(summary, JSON.stringify(summary, null, 2)).toEqual([]);
+  });
+
+  test('a11y: pantalla de medios sin violaciones WCAG2A/AA', async ({ page }) => {
+    await login(page);
+    await page.goto(`${ORIGIN}/dashboard/media/`);
     const summary = await axeSummary(page);
     expect(summary, JSON.stringify(summary, null, 2)).toEqual([]);
   });

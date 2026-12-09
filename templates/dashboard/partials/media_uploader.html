@@ -1,0 +1,103 @@
+{% comment %}
+MOD-01 parte 2b: uploader de Medios. Va dentro de #media-uploader (x-data="mediaUploader");
+la lógica vive en static/js/dashboard/media_upload.js y la configuración llega por data-*.
+{% endcomment %}
+{% csrf_token %}
+
+<div class="bg-white rounded-xl border border-slate-200 p-4">
+    {# Pestañas: flechas izquierda/derecha, Inicio y Fin #}
+    <div role="tablist" aria-label="Tipo de medio" class="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg mb-4"
+         @keydown="onTabKey($event)">
+        <button type="button" role="tab" id="media-tab-photos" aria-controls="media-panel-photos"
+                :aria-selected="tab === 'photos' ? 'true' : 'false'" :tabindex="tab === 'photos' ? 0 : -1"
+                @click="setTab('photos')"
+                class="h-11 px-4 rounded-md text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-700"
+                :class="tab === 'photos' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'">Fotos</button>
+        <button type="button" role="tab" id="media-tab-video" aria-controls="media-panel-video"
+                :aria-selected="tab === 'video' ? 'true' : 'false'" :tabindex="tab === 'video' ? 0 : -1"
+                @click="setTab('video')"
+                class="h-11 px-4 rounded-md text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-700"
+                :class="tab === 'video' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'">Video por URL</button>
+    </div>
+
+    {# ---------- Fotos ---------- #}
+    <div role="tabpanel" id="media-panel-photos" aria-labelledby="media-tab-photos" x-show="tab === 'photos'">
+        <input type="file" multiple x-ref="input" @change="onPick($event)" tabindex="-1" aria-hidden="true"
+               accept="image/jpeg,image/png,image/webp,image/heic,.jpg,.jpeg,.png,.webp,.heic"
+               class="sr-only">
+
+        <div x-show="atLimit" x-cloak data-uploader-state="at-limit"
+             class="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-600">
+            Llegaste al tope de tu plan. Borra una foto para subir otra.
+        </div>
+
+        <div x-show="!atLimit" data-uploader-state="ready"
+             @dragover.prevent="dragging = true" @dragleave.prevent="dragging = false" @drop.prevent="onDrop($event)"
+             class="rounded-xl border-2 border-dashed p-6 text-center"
+             :class="dragging ? 'border-slate-700 bg-slate-100' : 'border-slate-300 bg-slate-50'">
+            <p class="hidden lg:block text-sm text-slate-700 mb-3">Arrastra fotos aquí o elige desde tu equipo</p>
+            <button type="button" @click="$refs.input.click()"
+                    class="w-full sm:w-auto h-12 px-6 rounded-xl bg-primary-a11y text-white text-base font-semibold hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30">
+                Elegir fotos
+            </button>
+            <p class="mt-3 text-xs text-slate-600">
+                JPG, PNG, WebP o HEIC · máx. <span x-text="maxMb"></span> MB por foto
+            </p>
+            <p class="mt-1 text-sm font-medium text-slate-800" x-show="remaining !== null" x-text="quotaText"></p>
+        </div>
+
+        <ol x-show="queue.length > 0" x-cloak aria-label="Cola de subida" class="mt-4 space-y-2">
+            <template x-for="item in queue" :key="item.id">
+                <li class="flex items-center gap-3 p-2 rounded-lg border border-slate-200 bg-white" :data-status="item.status">
+                    <div class="w-12 h-12 flex-shrink-0 rounded-lg bg-slate-100 overflow-hidden flex items-center justify-center text-slate-500">
+                        <img x-show="item.previewUrl" :src="item.previewUrl || ''" alt="" class="w-full h-full object-cover">
+                        <svg x-show="!item.previewUrl" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm font-medium text-slate-900 truncate" x-text="item.name"></p>
+                        <p class="text-xs text-slate-600">
+                            <span x-text="sizeText(item.size)"></span> ·
+                            <span x-text="statusText(item)" :class="item.status === 'error' || item.status === 'nocap' ? 'text-red-700' : ''"></span>
+                        </p>
+                        <div x-show="item.status === 'uploading'" role="progressbar" :aria-label="'Subiendo ' + item.name"
+                             aria-valuemin="0" aria-valuemax="100" :aria-valuenow="item.progress"
+                             class="mt-1 h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
+                            <div class="h-full bg-slate-700 transition-all" :style="'width:' + item.progress + '%'"></div>
+                        </div>
+                    </div>
+                    <svg x-show="item.status === 'done'" class="w-5 h-5 flex-shrink-0 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    <button type="button" x-show="item.status === 'error' && item.retry" @click="retry(item)"
+                            class="h-11 px-3 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-700">Reintentar</button>
+                </li>
+            </template>
+        </ol>
+
+        <p x-show="summary" x-cloak x-text="summary" class="mt-3 text-sm font-medium text-slate-800"></p>
+    </div>
+
+    {# ---------- Video por URL ---------- #}
+    <div role="tabpanel" id="media-panel-video" aria-labelledby="media-tab-video" x-show="tab === 'video'" x-cloak>
+        <form @submit.prevent="addVideo()" novalidate class="flex flex-col gap-2">
+            <div class="flex-1">
+                <label for="media-video-url" class="block text-sm font-medium text-slate-800 mb-1">Pega el enlace de YouTube o Vimeo</label>
+                <input type="url" id="media-video-url" x-ref="videoUrl" x-model="video.url" inputmode="url" autocomplete="off"
+                       placeholder="https://www.youtube.com/watch?v=…"
+                       :aria-invalid="video.error ? 'true' : 'false'"
+                       :aria-describedby="video.error ? 'media-video-error' : null"
+                       class="w-full h-11 px-3 rounded-lg border border-slate-300 text-sm text-slate-900">
+                <p id="media-video-error" x-show="video.error" x-text="video.error" class="mt-1 text-sm text-red-700"></p>
+                <p x-show="video.notice" x-text="video.notice" role="status" class="mt-1 text-sm text-green-800"></p>
+            </div>
+            <button type="submit" :disabled="video.busy"
+                    class="w-full sm:w-auto h-11 px-5 rounded-xl bg-primary-a11y text-white text-sm font-semibold hover:brightness-110 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30"
+                    x-text="video.busy ? 'Agregando…' : 'Agregar'">Agregar</button>
+        </form>
+    </div>
+
+    <p class="sr-only" role="status" aria-live="polite" x-text="live"></p>
+</div>

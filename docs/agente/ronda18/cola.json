@@ -6,7 +6,7 @@
       "id": "BOLT-83",
       "maestra": "MOD-01",
       "titulo": "MOD-01 parte 2a: pantalla Medios, borrado y CSP",
-      "estado": "TODO",
+      "estado": "DONE",
       "spec": "BOLT-83.md",
       "red_tests": [
         "apps.website.tests.test_media_dashboard",
@@ -14,20 +14,45 @@
       ],
       "permite_migracion": false,
       "deps_permitidas": [],
-      "rutas_permitidas_extra": []
+      "rutas_permitidas_extra": [],
+      "costo_usd": 1.17,
+      "tests": 1026,
+      "hallazgos": [],
+      "revisar_humano": [
+        "CSP de producción ampliada (`connect-src` api.cloudinary.com, `img-src` img.youtube.com).",
+        "Borrado definitivo en Cloudinary: probar a mano en desarrollo con una imagen real.",
+        "Contradicción en el spec: el texto dice que `delete_content` es de `_EDIT` y `_ADMIN`, pero en el código es solo `_ADMIN`. Se implementó lo que pide el contrato visual: el editor no ve el botón de borrar y su POST es rechazado.",
+        "El botón de borrar se oculta hasta el hover con `lg:opacity-0` (≥1024 px). Una tablet horizontal de 1024 px o más no lo vería hasta pasar el cursor o enfocarlo, aunque el spec pedía que fuera visible siempre en pantallas táctiles.",
+        "La pantalla no muestra aviso de módulo apagado: `@module_required('media')` responde 404.",
+        "El dev no volvió a correr la suite completa tras arreglar la lista congelada URL_NAMES. El gate sí la corrió en verde (1026)."
+      ]
     },
     {
       "id": "BOLT-84",
       "maestra": "MOD-01",
       "titulo": "MOD-01 parte 2b: subida múltiple con progreso y videos por URL",
-      "estado": "TODO",
+      "estado": "DONE",
       "spec": "BOLT-84.md",
       "red_tests": [
         "apps.website.tests.test_media_uploader"
       ],
       "permite_migracion": false,
       "deps_permitidas": [],
-      "rutas_permitidas_extra": []
+      "rutas_permitidas_extra": [],
+      "costo_usd": 1.68,
+      "tests": 1031,
+      "hallazgos": [
+        "static/css/output.css está en .gitignore, no lo compila el gatekeeper y ya le faltaban clases del tile de 2a (lg:opacity-0, xl:grid-cols-5). Hay que correr `npm run build:css` antes de revisar el diseño. El dev usó h-11/h-12 porque min-h-11/min-h-12 no estaban compiladas.",
+        "El aviso \"Alcanzaste el límite…\" de media.html se renderiza solo al cargar. Tras una tanda que llena el cupo no aparece, aunque la zona de subida sí pasa a \"Llegaste al tope\".",
+        "Quedan sin cubrir con test de Playwright el beforeunload (el spec lo deja \"a mano en el PR\") y las vistas de 375 px y 1024 px."
+      ],
+      "revisar_humano": [
+        "Probar a mano en desarrollo, desde el celular, una tanda de 10 fotos (incluida una HEIC) contra Cloudinary real y un video de YouTube y uno de Vimeo. Es el DoD de MOD-01.",
+        "El rate limit de 30 firmas cada 10 min corta una tanda de más de 30 fotos. Decidir si se sube o si se agrega un endpoint de firma por lote.",
+        "Correr `npm run build:css` y revisar a 375 px y a 1024 px o más: botón \"Elegir fotos\" de 44 a 48 px, pestañas a ancho completo, cola de una columna y zona de arrastre sin tapar la grilla.",
+        "Probar a mano el aviso de beforeunload al salir con subidas en curso.",
+        "Textos visibles al cliente que escribió el dev: \"Sin cupo en tu plan\", \"Se cortó la conexión\", \"Video agregado\", \"Ese video ya estaba en tus medios\" y el resumen de la tanda."
+      ]
     }
   ]
 }

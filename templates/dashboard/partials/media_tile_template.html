@@ -1,0 +1,33 @@
+{% comment %}
+MOD-01 parte 2b: molde de miniatura para los medios recién subidos (lo clona media_upload.js).
+Mismo markup que media_tile.html; los data-* marcan lo que el script rellena o quita:
+[data-thumb] img, [data-fallback] cuando no hay miniatura (Vimeo), [data-embed] solo en videos.
+{% endcomment %}
+<template id="media-tile-template">
+    <li class="group relative aspect-square bg-slate-100 rounded-xl border border-slate-200 overflow-hidden">
+        <img data-thumb src="" alt="" class="w-full h-full object-cover">
+        <div data-fallback hidden class="w-full h-full flex items-center justify-center bg-slate-200 text-slate-600 text-sm font-medium"></div>
+
+        <span data-embed class="absolute top-2 left-2 px-2 py-0.5 bg-slate-900/70 rounded text-white text-xs font-medium">Video</span>
+        <span data-embed class="absolute inset-0 flex items-center justify-center pointer-events-none" aria-hidden="true">
+            <span class="w-10 h-10 rounded-full bg-slate-900/60 text-white flex items-center justify-center">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            </span>
+        </span>
+
+        {% if dash_perms.delete_content %}
+        <form method="post" action="{% url 'media_delete' 0 %}" data-delete-form
+              onsubmit="return confirm('¿Borrar este medio? No se puede deshacer.');"
+              class="absolute top-2 right-2 opacity-100 [@media(hover:hover)_and_(min-width:1024px)]:opacity-0 [@media(hover:hover)_and_(min-width:1024px)]:group-hover:opacity-100 [@media(hover:hover)_and_(min-width:1024px)]:focus-within:opacity-100 transition-opacity">
+            {% csrf_token %}
+            <button type="submit" data-delete-button aria-label="Borrar foto"
+                    class="w-9 h-9 bg-white rounded-full flex items-center justify-center text-slate-700 hover:text-red-600 shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-slate-700">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+            </button>
+        </form>
+        {% endif %}
+    </li>
+</template>
