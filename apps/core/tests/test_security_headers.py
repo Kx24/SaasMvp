@@ -48,6 +48,12 @@ class SecurityHeadersDictTestCase(TestCase):
         self.assertIn('https://unpkg.com', directives['script-src'])
         self.assertIn('https://res.cloudinary.com', directives['img-src'])
 
+    def test_media_upload_and_youtube_thumbnails_allowed(self):
+        """MOD-01 parte 2a: subida directa a Cloudinary y miniaturas de YouTube."""
+        directives = CONTENT_SECURITY_POLICY['DIRECTIVES']
+        self.assertIn('https://api.cloudinary.com', directives['connect-src'])
+        self.assertIn('https://img.youtube.com', directives['img-src'])
+
     def test_script_src_allows_alpine_standard_build(self):
         """
         #CONS-14: la build estándar de Alpine.js evalúa cada directiva

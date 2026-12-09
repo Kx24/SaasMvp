@@ -38,6 +38,11 @@ subida de imágenes del dashboard (`URL.createObjectURL`) es un blob: local
 del propio navegador; sin él la CSP bloqueaba la vista previa de la Galería
 en producción. No abre ningún origen externo.
 
+`connect-src` permite `https://api.cloudinary.com` (MOD-01 parte 2a): la
+subida directa y firmada de la pantalla Medios hace un POST desde el navegador
+a Cloudinary. `img-src` permite `https://img.youtube.com`: miniaturas de los
+videos de YouTube en Medios.
+
 `/checkout/` queda EXCLUIDO a propósito: el SDK de MercadoPago (Checkout
 Bricks, ver apps/orders/templates/orders/checkout.html) crea iframes de
 Secure Fields cuyo dominio exacto no está documentado públicamente por
@@ -61,8 +66,14 @@ CONTENT_SECURITY_POLICY = {
         ],
         "style-src": [SELF, UNSAFE_INLINE, "https://fonts.googleapis.com"],
         "font-src": [SELF, "https://fonts.gstatic.com"],
-        "img-src": [SELF, "data:", "blob:", "https://res.cloudinary.com", "https://www.googletagmanager.com"],
-        "connect-src": [SELF, "https://www.google-analytics.com", "https://analytics.google.com"],
+        "img-src": [
+            SELF, "data:", "blob:", "https://res.cloudinary.com",
+            "https://img.youtube.com", "https://www.googletagmanager.com",
+        ],
+        "connect-src": [
+            SELF, "https://api.cloudinary.com",
+            "https://www.google-analytics.com", "https://analytics.google.com",
+        ],
         "frame-ancestors": [NONE],
         "base-uri": [SELF],
         "form-action": [SELF],

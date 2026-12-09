@@ -6,7 +6,7 @@
       "id": "BOLT-83",
       "maestra": "MOD-01",
       "titulo": "MOD-01 parte 2a: pantalla Medios, borrado y CSP",
-      "estado": "TODO",
+      "estado": "DONE",
       "spec": "BOLT-83.md",
       "red_tests": [
         "apps.website.tests.test_media_dashboard",
@@ -14,7 +14,18 @@
       ],
       "permite_migracion": false,
       "deps_permitidas": [],
-      "rutas_permitidas_extra": []
+      "rutas_permitidas_extra": [],
+      "costo_usd": 1.17,
+      "tests": 1026,
+      "hallazgos": [],
+      "revisar_humano": [
+        "CSP de producción ampliada (`connect-src` api.cloudinary.com, `img-src` img.youtube.com).",
+        "Borrado definitivo en Cloudinary: probar a mano en desarrollo con una imagen real.",
+        "Contradicción en el spec: el texto dice que `delete_content` es de `_EDIT` y `_ADMIN`, pero en el código es solo `_ADMIN`. Se implementó lo que pide el contrato visual: el editor no ve el botón de borrar y su POST es rechazado.",
+        "El botón de borrar se oculta hasta el hover con `lg:opacity-0` (≥1024 px). Una tablet horizontal de 1024 px o más no lo vería hasta pasar el cursor o enfocarlo, aunque el spec pedía que fuera visible siempre en pantallas táctiles.",
+        "La pantalla no muestra aviso de módulo apagado: `@module_required('media')` responde 404.",
+        "El dev no volvió a correr la suite completa tras arreglar la lista congelada URL_NAMES. El gate sí la corrió en verde (1026)."
+      ]
     },
     {
       "id": "BOLT-84",

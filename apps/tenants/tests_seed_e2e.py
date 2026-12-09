@@ -11,8 +11,13 @@ from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 
 from apps.accounts.models import UserProfile
-from apps.tenants.management.commands.seed_e2e_tenants import DASHBOARD_OWNER
+from apps.tenants.management.commands.seed_e2e_tenants import (
+    DASHBOARD_OWNER,
+    DASHBOARD_VIEWER,
+    MEDIA_EMPTY_OWNER,
+)
 from apps.tenants.models import Client
+from apps.website.models import MediaAsset
 
 
 class SeedE2ETenantsTests(TestCase):
@@ -33,8 +38,21 @@ class SeedE2ETenantsTests(TestCase):
         self.assertTrue(profile.client.settings.enable_gallery)
 
     @override_settings(DEBUG=True)
+    def test_seeds_media_viewer_and_empty_tenant(self):
+        call_command('seed_e2e_tenants', stdout=io.StringIO())
+        tenant = Client.objects.get(slug='dash-e2e')
+        self.assertEqual(MediaAsset.objects.filter(client=tenant, kind='image').count(), 2)
+        self.assertEqual(MediaAsset.objects.filter(client=tenant, kind='embed').count(), 1)
+        viewer = UserProfile.objects.get(user__username=DASHBOARD_VIEWER['username'])
+        self.assertEqual((viewer.client, viewer.role), (tenant, 'viewer'))
+        empty = UserProfile.objects.get(user__username=MEDIA_EMPTY_OWNER['username'])
+        self.assertEqual((empty.client.slug, empty.role), ('media-vacio-e2e', 'owner'))
+        self.assertFalse(MediaAsset.objects.filter(client=empty.client).exists())
+
+    @override_settings(DEBUG=True)
     def test_is_idempotent(self):
         call_command('seed_e2e_tenants', stdout=io.StringIO())
         call_command('seed_e2e_tenants', stdout=io.StringIO())
+        self.assertEqual(MediaAsset.objects.filter(client__slug='dash-e2e').count(), 3)
         self.assertEqual(User.objects.filter(username=DASHBOARD_OWNER['username']).count(), 1)
         self.assertEqual(Client.objects.filter(slug='dash-e2e').count(), 1)

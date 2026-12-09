@@ -1,0 +1,43 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Medios{% endblock %}
+{% block page_title %}Medios{% endblock %}
+{% block page_subtitle %}Las fotos y videos de tu sitio, en un solo lugar{% endblock %}
+
+{% block content %}
+{% if dash_perms.edit_content %}
+<div id="media-uploader" class="mb-6"></div>
+{% endif %}
+
+<div class="flex items-center justify-end mb-4">
+    <span class="text-xs px-2.5 py-1 rounded-full
+        {% if media_at_limit %}bg-amber-50 text-amber-700{% else %}bg-slate-100 text-slate-700{% endif %}">
+        {% if media_limit is None %}{{ media_used }} fotos{% else %}{{ media_used }} de {{ media_limit }} fotos{% endif %}
+    </span>
+</div>
+
+{% if media_at_limit %}
+<div class="mb-4 p-4 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-700">
+    Alcanzaste el límite de {{ media_limit }} fotos. Borra una para subir otra.
+</div>
+{% endif %}
+
+{% if media_assets %}
+<ul class="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+    {% for asset in media_assets %}
+    {% include 'dashboard/partials/media_tile.html' with asset=asset %}
+    {% endfor %}
+</ul>
+{% else %}
+<div class="bg-white rounded-xl border border-slate-200 p-16 text-center">
+    <div class="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-4 text-slate-400">
+        {% include 'dashboard/partials/menu_icon.html' with icon='media' %}
+    </div>
+    <p class="text-slate-600 font-medium">Todavía no tienes medios</p>
+    <p class="text-sm text-slate-500 mt-1">Aquí se guardan las fotos y videos que usas en tu sitio.</p>
+    {% if dash_perms.edit_content %}
+    <p class="text-sm text-slate-500 mt-1">Las fotos que subas aparecerán aquí.</p>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

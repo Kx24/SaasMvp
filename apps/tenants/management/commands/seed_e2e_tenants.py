@@ -17,7 +17,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from apps.accounts.models import UserProfile
 from apps.tenants.models import Client, Domain
-from apps.website.models import ContactSubmission, Section, Service
+from apps.website.models import ContactSubmission, MediaAsset, Section, Service
 
 # DASH-05: tenant propio para la suite del dashboard (galería activa, un
 # usuario owner y un mensaje sin leer). Separado de los 3 de arriba para no
@@ -31,6 +31,19 @@ DASHBOARD_TENANT = {
     'primary_color': '#0b5fa5',
 }
 DASHBOARD_OWNER = {'username': 'owner-e2e', 'password': 'e2e-only-owner-pass'}
+# MOD-01 parte 2a: un viewer del mismo tenant (ve Medios sin borrar) y un tenant
+# aparte sin medios (estado vacío). Contraseñas solo de desarrollo.
+DASHBOARD_VIEWER = {'username': 'viewer-e2e', 'password': 'e2e-only-viewer-pass'}
+MEDIA_EMPTY_TENANT = {
+    'slug': 'media-vacio-e2e',
+    'name': 'Medios Vacío E2E',
+    'domain': 'media-vacio-e2e.localhost',
+    'template': 'themes/default',
+    'primary_color': '#0b5fa5',
+}
+MEDIA_EMPTY_OWNER = {'username': 'owner-vacio-e2e', 'password': DASHBOARD_OWNER['password']}
+MEDIA_SEED_IMAGES = ('tenants/dash-e2e/media/e2e-foto-1', 'tenants/dash-e2e/media/e2e-foto-2')
+MEDIA_SEED_YOUTUBE_ID = 'dQw4w9WgXcQ'
 
 # domain usa *.localhost: todo resolver de SO/browser moderno lo manda a
 # 127.0.0.1 por RFC 6761 sin tocar /etc/hosts (confirmado en Windows con
@@ -80,7 +93,7 @@ class Command(BaseCommand):
                 'seed_e2e_tenants solo corre con DEBUG=True (crea un usuario con '
                 'contraseña de desarrollo): usa --settings=config.settings.e2e.')
 
-        for spec in [*TENANTS, DASHBOARD_TENANT]:
+        for spec in [*TENANTS, DASHBOARD_TENANT, MEDIA_EMPTY_TENANT]:
             client, _ = Client.objects.update_or_create(
                 slug=spec['slug'],
                 defaults={
@@ -143,6 +156,8 @@ class Command(BaseCommand):
 
             if spec is DASHBOARD_TENANT:
                 self._seed_dashboard(client)
+            elif spec is MEDIA_EMPTY_TENANT:
+                self._seed_user(client, MEDIA_EMPTY_OWNER, 'owner')
 
             self.stdout.write(self.style.SUCCESS(f"OK: {spec['slug']} -> {spec['domain']}"))
 
@@ -155,13 +170,28 @@ class Command(BaseCommand):
             defaults={'title': 'Quiénes somos', 'description': 'Texto de prueba E2E',
                       'order': 20, 'is_active': True},
         )
-        user, _ = User.objects.get_or_create(username=DASHBOARD_OWNER['username'])
-        user.set_password(DASHBOARD_OWNER['password'])
-        user.save()
-        # El profile lo crea el signal de User: update_or_create, no create.
-        UserProfile.objects.update_or_create(
-            user=user, defaults={'client': client, 'role': 'owner'})
+        self._seed_user(client, DASHBOARD_OWNER, 'owner')
+        self._seed_user(client, DASHBOARD_VIEWER, 'viewer')
+        self._seed_media(client)
         if not ContactSubmission.objects.filter(client=client).exists():
             ContactSubmission.objects.create(
                 client=client, name='Visita E2E', email='visita@e2e.test',
                 message='Mensaje de prueba E2E')
+
+    def _seed_user(self, client, creds, role):
+        user, _ = User.objects.get_or_create(username=creds['username'])
+        user.set_password(creds['password'])
+        user.save()
+        # El profile lo crea el signal de User: update_or_create, no create.
+        UserProfile.objects.update_or_create(
+            user=user, defaults={'client': client, 'role': role})
+
+    def _seed_media(self, client):
+        """2 fotos (public_id ficticio: la miniatura no carga, sin red) y 1 video."""
+        for public_id in MEDIA_SEED_IMAGES:
+            if not MediaAsset.objects.filter(client=client, image=public_id).exists():
+                MediaAsset.objects.create(
+                    client=client, kind=MediaAsset.KIND_IMAGE, image=public_id, format='jpg')
+        MediaAsset.objects.get_or_create(
+            client=client, kind=MediaAsset.KIND_EMBED, provider='youtube',
+            video_id=MEDIA_SEED_YOUTUBE_ID)

@@ -101,9 +101,14 @@ MODULES = (
         usage=lambda client: _usage_media(client),
         limit_noun='archivos',
         url_names=(
+            'dashboard_media',
+            'media_delete',
             'media_upload_signature',
             'media_upload_confirm',
             'media_embed_add',
+        ),
+        menu=(
+            MenuEntry('Medios', 'dashboard_media', 'media', 'view_dashboard', 45),
         ),
     ),
     Module(

@@ -11,14 +11,23 @@ import cloudinary
 import cloudinary.api
 import cloudinary.utils
 from django.conf import settings
+from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.http import JsonResponse
+from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.accounts.decorators import tenant_permission_required
 from apps.core.cloudinary_utils import delete_from_cloudinary, get_cloudinary_folder
 from apps.core.rate_limit import RateLimiter
-from apps.tenants.modules import ModuleLimitReached, check_limit, module_required
+from apps.core.tenant_objects import tenant_object_or_404
+from apps.tenants.modules import (
+    ModuleLimitReached,
+    check_limit,
+    limit_for,
+    module_required,
+    usage_for,
+)
 
 from ..media import parse_video_url
 from ..models import MediaAsset
@@ -173,3 +182,40 @@ def media_embed_add(request):
         uploaded_by=request.user,
     )
     return JsonResponse(payload(asset), status=201)
+
+
+# ============================================================
+# MOD-01 parte 2a: pantalla "Medios" y borrado
+# ============================================================
+
+@tenant_permission_required('view_dashboard')
+@module_required('media')
+def dashboard_media(request):
+    client = request.client
+    used = usage_for(client, 'media')
+    limit = limit_for(client, 'media')
+    assets = MediaAsset.objects.filter(client=client, is_active=True).order_by('-created_at')
+    return render(request, 'dashboard/media.html', {
+        'media_assets': assets,
+        'media_used': used,
+        'media_limit': limit,
+        'media_at_limit': limit is not None and used >= limit,
+    })
+
+
+@require_POST
+@tenant_permission_required('delete_content')
+@module_required('media')
+def media_delete(request, asset_id):
+    asset = tenant_object_or_404(request, MediaAsset, id=asset_id)
+    if asset.kind == MediaAsset.KIND_IMAGE and asset.image:
+        try:
+            # Un "not found" de Cloudinary no lanza: el archivo ya no existe.
+            delete_from_cloudinary(str(asset.image))
+        except Exception:
+            logger.exception('No se pudo borrar %s de Cloudinary', asset.image)
+            messages.error(request, 'No pudimos borrar el archivo. Inténtalo de nuevo.')
+            return redirect('dashboard_media')
+    asset.delete()
+    messages.success(request, 'Medio borrado.')
+    return redirect('dashboard_media')
