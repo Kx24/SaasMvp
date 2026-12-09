@@ -1,4 +1,5 @@
-// MOD-01 parte 2a: pantalla Medios del dashboard (grilla, vacío, borrado, permisos).
+// MOD-01 partes 2a y 2b: pantalla Medios del dashboard (grilla, vacío, borrado, permisos,
+// subida múltiple con progreso y video por URL).
 //
 // Usa el tenant `dash-e2e` (2 fotos y 1 video de YouTube) y `media-vacio-e2e`
 // (sin medios); usuarios y medios los crea seed_e2e_tenants. Con la CSP real
@@ -60,4 +61,208 @@ test.describe('medios', () => {
     await expect(tiles).toHaveCount(before - 1);
     expect(dialogs).toEqual(['¿Borrar este medio? No se puede deshacer.']);
   });
+
+  // ---------- MOD-01 parte 2b: uploader (todo sin red) ----------
+  // Dentro del describe en serie: el borrado de arriba cambia los datos del mismo tenant.
+const PNG_1X1 = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64');
+const CORS = { 'access-control-allow-origin': '*' };
+const json = (route, status, body, headers = {}) => route.fulfill({
+  status, contentType: 'application/json', headers, body: JSON.stringify(body),
+});
+const photo = (name, type = 'image/png', size = 0) => ({
+  name, mimeType: type, buffer: size ? Buffer.alloc(size) : PNG_1X1,
+});
+const png = (route) => route.fulfill({ status: 200, contentType: 'image/png', body: PNG_1X1 });
+
+// Abre Medios como owner fijando data-remaining ('' = sin tope) para no depender del
+// plan sembrado. Se parchea en cuanto el parser inserta el contenedor, antes de que
+// Alpine (defer) lo inicialice; la respuesta y su CSP real no se tocan.
+async function openMedia(page, remaining) {
+  if (remaining !== undefined) {
+    await page.addInitScript((value) => {
+      new MutationObserver((_, observer) => {
+        const el = document.getElementById('media-uploader');
+        if (el) {
+          el.dataset.remaining = value;
+          observer.disconnect();
+        }
+      }).observe(document, { childList: true, subtree: true });
+    }, String(remaining));
+  }
+  await login(page, DASH, OWNER);
+  // Con la página ya parseada (y Alpine listo) los conteos de la grilla son confiables.
+  await expect(page.locator('#media-uploader [role=tablist]')).toBeVisible();
+  await page.waitForLoadState('load');
+}
+
+// Simula firma, Cloudinary, confirmar y miniaturas. `state` expone contadores.
+async function mockUploads(page, opts = {}) {
+  const state = { signs: 0, uploads: 0, confirms: 0, inFlight: 0, maxInFlight: 0 };
+  await page.route('**/dashboard/media/firma/', (route) => {
+    state.signs += 1;
+    return json(route, 200, {
+      signature: 'sig', timestamp: 1, api_key: 'key', cloud_name: 'demo',
+      folder: 'tenants/dash-e2e/media', public_id: `id${state.signs}`,
+      allowed_formats: 'jpg,jpeg,png,webp,heic',
+      upload_url: 'https://api.cloudinary.com/v1_1/demo/image/upload',
+    });
+  });
+  await page.route('https://api.cloudinary.com/**', async (route) => {
+    if (route.request().method() === 'OPTIONS') {
+      return route.fulfill({ status: 204, headers: { ...CORS, 'access-control-allow-headers': '*' } });
+    }
+    state.uploads += 1;
+    state.inFlight += 1;
+    state.maxInFlight = Math.max(state.maxInFlight, state.inFlight);
+    await new Promise((r) => setTimeout(r, 400));
+    state.inFlight -= 1;
+    return json(route, 200, { public_id: `tenants/dash-e2e/media/id${state.uploads}` }, CORS);
+  });
+  await page.route('**/dashboard/media/confirmar/', (route) => {
+    state.confirms += 1;
+    if (opts.failConfirm && opts.failConfirm(state.confirms)) {
+      return json(route, 400, { error: 'No se encontró el archivo subido.' });
+    }
+    return json(route, 201, {
+      id: 1000 + state.confirms, kind: 'image',
+      thumbnail_url: `https://res.cloudinary.com/demo/image/upload/n${state.confirms}.png`,
+    });
+  });
+  await page.route('https://res.cloudinary.com/**', png);
+  return state;
+}
+
+test.describe('uploader de medios', () => {
+  test('uploader muestra el cupo restante', async ({ page }) => {
+    await openMedia(page, 3);
+    const uploader = page.locator('#media-uploader');
+    await expect(uploader.getByText('Te quedan 3')).toBeVisible();
+    await expect(uploader.getByText(/máx\. 10 MB por foto/)).toBeVisible();
+    await expect(uploader.getByRole('tab', { name: 'Fotos' })).toHaveAttribute('aria-selected', 'true');
+    await expect(uploader.getByRole('tab', { name: 'Video por URL' })).toBeVisible();
+    await expect(uploader.getByRole('button', { name: /Elegir fotos/ })).toBeVisible();
+  });
+
+  test('uploader sin cupo queda deshabilitado', async ({ page }) => {
+    await openMedia(page, 0);
+    const uploader = page.locator('#media-uploader');
+    await expect(uploader.getByText('Llegaste al tope de tu plan. Borra una foto para subir otra.')).toBeVisible();
+    await expect(uploader.getByRole('button', { name: /Elegir fotos/ })).toBeHidden();
+  });
+
+  test('subida múltiple muestra progreso y termina', async ({ page }) => {
+    const state = await mockUploads(page);
+    await openMedia(page, '');
+    const tiles = page.locator('#media-grid > li');
+    const before = await tiles.count();
+    await page.locator('#media-uploader input[type=file]').setInputFiles(
+      [1, 2, 3, 4, 5].map((n) => photo(`foto-${n}.png`)));
+
+    const bar = page.locator('#media-uploader [role=progressbar]').first();
+    await expect(bar).toBeVisible();
+    await expect(bar).toHaveAttribute('aria-valuenow', /\d+/);
+    await expect(page.getByText(/Subiendo \d+ %/).first()).toBeVisible();
+    await expect(page.getByText('5 fotos subidas').first()).toBeVisible();
+    await expect(tiles).toHaveCount(before + 5);
+    await expect(page.locator('#media-counter')).toHaveText('7 de 100 fotos');
+    await expect(page.locator('#media-uploader').getByText('Lista', { exact: true })).toHaveCount(5);
+    expect(state.maxInFlight).toBeLessThanOrEqual(3);
+    expect(state.signs).toBe(5);
+  });
+
+  test('tanda mayor al cupo sube hasta el cupo', async ({ page }) => {
+    const state = await mockUploads(page);
+    await openMedia(page, 3);
+    const tiles = page.locator('#media-grid > li');
+    const before = await tiles.count();
+    await page.locator('#media-uploader input[type=file]').setInputFiles(
+      [1, 2, 3, 4, 5, 6, 7, 8].map((n) => photo(`foto-${n}.png`)));
+    await expect(page.getByText('3 subidas, 5 sin cupo').first()).toBeVisible();
+    await expect(page.locator('#media-uploader').getByText('Sin cupo en tu plan', { exact: true })).toHaveCount(5);
+    await expect(tiles).toHaveCount(before + 3);
+    expect(state.signs).toBe(3);
+  });
+
+  test('error de un archivo no detiene la tanda y permite reintentar', async ({ page }) => {
+    const state = await mockUploads(page, { failConfirm: (n) => n === 1 });
+    await openMedia(page, '');
+    const tiles = page.locator('#media-grid > li');
+    const before = await tiles.count();
+    await page.locator('#media-uploader input[type=file]').setInputFiles([
+      photo('enorme.jpg', 'image/jpeg', 10 * 1024 * 1024 + 1),
+      photo('animada.gif', 'image/gif'),
+      photo('a.png'), photo('b.png'), photo('c.png'),
+    ]);
+    const uploader = page.locator('#media-uploader');
+    await expect(uploader.getByText('Supera 10 MB')).toBeVisible();
+    await expect(uploader.getByText('Formato no permitido')).toBeVisible();
+    await expect(uploader.getByText('No se encontró el archivo subido.')).toBeVisible();
+    await expect(uploader.getByText('Lista', { exact: true })).toHaveCount(2);
+    await expect(tiles).toHaveCount(before + 2);
+    expect(state.signs).toBe(3); // las dos inválidas no pidieron firma
+
+    const retry = uploader.getByRole('button', { name: 'Reintentar' });
+    await expect(retry).toHaveCount(1);
+    await retry.click();
+    await expect(uploader.getByText('Lista', { exact: true })).toHaveCount(3);
+    await expect(tiles).toHaveCount(before + 3);
+  });
+
+  test('agregar video por URL lo suma a la grilla', async ({ page }) => {
+    let status = 201;
+    await page.route('**/dashboard/media/embed/', async (route) => {
+      await new Promise((r) => setTimeout(r, 400));
+      return json(route, status, {
+        id: 2001, kind: 'embed', embed_url: 'https://www.youtube.com/embed/abc',
+        thumbnail_url: 'https://res.cloudinary.com/demo/image/upload/yt.png',
+      });
+    });
+    await page.route('https://res.cloudinary.com/**', png);
+    await openMedia(page);
+    const tiles = page.locator('#media-grid > li');
+    const before = await tiles.count();
+    const uploader = page.locator('#media-uploader');
+    await uploader.getByRole('tab', { name: 'Video por URL' }).click();
+    const field = uploader.getByLabel('Pega el enlace de YouTube o Vimeo');
+    await field.fill('https://youtu.be/abc');
+    await uploader.getByRole('button', { name: 'Agregar' }).click();
+    await expect(uploader.getByRole('button', { name: 'Agregando…' })).toBeDisabled();
+    await expect(uploader.getByText('Video agregado')).toBeVisible();
+    await expect(tiles).toHaveCount(before + 1);
+    await expect(tiles.first().getByText('Video', { exact: true })).toBeVisible();
+    await expect(field).toHaveValue('');
+
+    status = 200;
+    await field.fill('https://youtu.be/abc');
+    await uploader.getByRole('button', { name: 'Agregar' }).click();
+    await expect(uploader.getByText('Ese video ya estaba en tus medios')).toBeVisible();
+    await expect(tiles).toHaveCount(before + 1);
+  });
+
+  test('video con URL inválida muestra el error', async ({ page }) => {
+    await page.route('**/dashboard/media/embed/', (route) =>
+      json(route, 400, { error: 'Ese enlace no es de YouTube ni de Vimeo.' }));
+    await openMedia(page);
+    const uploader = page.locator('#media-uploader');
+    await uploader.getByRole('tab', { name: 'Video por URL' }).click();
+    const field = uploader.getByLabel('Pega el enlace de YouTube o Vimeo');
+    await field.fill('https://ejemplo.com/video');
+    await uploader.getByRole('button', { name: 'Agregar' }).click();
+    await expect(uploader.getByText('Ese enlace no es de YouTube ni de Vimeo.')).toBeVisible();
+    await expect(field).toHaveValue('https://ejemplo.com/video');
+    await expect(field).toBeFocused();
+    await expect(field).toHaveAttribute('aria-describedby', 'media-video-error');
+  });
+
+  test('pestañas se cambian con las flechas', async ({ page }) => {
+    await openMedia(page);
+    await page.getByRole('tab', { name: 'Fotos' }).focus();
+    await page.keyboard.press('ArrowRight');
+    const video = page.getByRole('tab', { name: 'Video por URL' });
+    await expect(video).toHaveAttribute('aria-selected', 'true');
+    await expect(video).toBeFocused();
+  });
+});
 });

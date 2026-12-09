@@ -200,6 +200,10 @@ def dashboard_media(request):
         'media_used': used,
         'media_limit': limit,
         'media_at_limit': limit is not None and used >= limit,
+        # Cupo restante para el uploader; None = sin tope.
+        'media_remaining': None if limit is None else max(limit - used, 0),
+        'media_max_mb': settings.MEDIA_MAX_IMAGE_MB,
+        'media_formats': ','.join(ALLOWED_FORMATS),
     })
 
 

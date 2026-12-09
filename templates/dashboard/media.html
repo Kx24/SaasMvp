@@ -1,16 +1,35 @@
 {% extends 'dashboard/base.html' %}
+{% load static %}
 
 {% block title %}Medios{% endblock %}
 {% block page_title %}Medios{% endblock %}
 {% block page_subtitle %}Las fotos y videos de tu sitio, en un solo lugar{% endblock %}
 
+{% block extra_head %}
+{% if dash_perms.edit_content %}
+{# Sin defer: su alpine:init debe registrarse antes de que Alpine arranque. #}
+<script src="{% static 'js/dashboard/media_upload.js' %}"></script>
+{% endif %}
+{% endblock %}
+
 {% block content %}
 {% if dash_perms.edit_content %}
-<div id="media-uploader" class="mb-6"></div>
+<div id="media-uploader" class="mb-6" x-data="mediaUploader"
+     data-sign-url="{% url 'media_upload_signature' %}"
+     data-confirm-url="{% url 'media_upload_confirm' %}"
+     data-embed-url="{% url 'media_embed_add' %}"
+     data-remaining="{{ media_remaining|default_if_none:'' }}"
+     data-used="{{ media_used }}"
+     data-limit="{{ media_limit|default_if_none:'' }}"
+     data-max-mb="{{ media_max_mb }}"
+     data-formats="{{ media_formats }}">
+    {% include 'dashboard/partials/media_uploader.html' %}
+</div>
+{% include 'dashboard/partials/media_tile_template.html' %}
 {% endif %}
 
 <div class="flex items-center justify-end mb-4">
-    <span class="text-xs px-2.5 py-1 rounded-full
+    <span id="media-counter" class="text-xs px-2.5 py-1 rounded-full
         {% if media_at_limit %}bg-amber-50 text-amber-700{% else %}bg-slate-100 text-slate-700{% endif %}">
         {% if media_limit is None %}{{ media_used }} fotos{% else %}{{ media_used }} de {{ media_limit }} fotos{% endif %}
     </span>
@@ -22,14 +41,14 @@
 </div>
 {% endif %}
 
-{% if media_assets %}
-<ul class="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+{# La grilla siempre existe: el uploader inserta aquí los medios nuevos. #}
+<ul id="media-grid" class="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">
     {% for asset in media_assets %}
     {% include 'dashboard/partials/media_tile.html' with asset=asset %}
     {% endfor %}
 </ul>
-{% else %}
-<div class="bg-white rounded-xl border border-slate-200 p-16 text-center">
+{% if not media_assets %}
+<div id="media-empty" class="bg-white rounded-xl border border-slate-200 p-16 text-center">
     <div class="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-4 text-slate-400">
         {% include 'dashboard/partials/menu_icon.html' with icon='media' %}
     </div>
