@@ -21,6 +21,7 @@
 # =============================================================================
 
 import logging
+import re
 
 import cloudinary
 import cloudinary.api
@@ -632,6 +633,58 @@ def delete_from_cloudinary(public_id: str, resource_type: str = 'image') -> dict
     except Exception as e:
         logger.error(f"Error eliminando de Cloudinary: {e}")
         raise
+
+
+# Modelos/campos con CloudinaryField: (app_label, modelo, campo).
+_CLOUDINARY_FIELDS = (
+    ('website', 'Section', 'image'),
+    ('website', 'Section', 'background_image'),
+    ('website', 'Service', 'image'),
+    ('website', 'GalleryItem', 'image'),
+    ('website', 'MediaAsset', 'image'),
+    ('tenants', 'ClientSettings', 'logo'),
+    ('tenants', 'ClientSettings', 'logo_footer'),
+    ('tenants', 'ClientSettings', 'favicon'),
+    ('marketing', 'SEOConfig', 'og_image'),
+)
+
+
+def public_id_in_use(public_id, exclude=None) -> bool:
+    """True si alguna fila (de cualquier tenant) guarda ``public_id``.
+
+    ``exclude=(modelo, pk)`` ignora esa fila. Regla única de borrado: una
+    imagen de Cloudinary solo se destruye si esta función devuelve False.
+    """
+    from django.apps import apps
+
+    public_id = str(public_id or '')
+    if not public_id:
+        return False
+    # El valor crudo puede ser el public_id solo o 'image/upload/v123/<public_id>.jpg'.
+    pattern = (
+        r'^(image/(upload|private|authenticated)/)?(v[0-9]+/)?'
+        + re.escape(public_id) + r'(\.[^./]+)?$'
+    )
+    for app_label, model_name, field in _CLOUDINARY_FIELDS:
+        model = apps.get_model(app_label, model_name)
+        qs = model._base_manager.filter(**{f'{field}__regex': pattern})
+        if exclude and exclude[0] is model:
+            qs = qs.exclude(pk=exclude[1])
+        if qs.exists():
+            return True
+    return False
+
+
+def media_asset_in_use(asset) -> bool:
+    """True si alguna Section, Service o GalleryItem referencia al ``MediaAsset``."""
+    from apps.website.models import GalleryItem, Section, Service
+
+    return (
+        Section.objects.filter(image_media=asset).exists()
+        or Section.objects.filter(background_media=asset).exists()
+        or Service.objects.filter(image_media=asset).exists()
+        or GalleryItem.objects.filter(media=asset).exists()
+    )
 
 
 # =============================================================================

@@ -20,6 +20,7 @@
 | Código | `bandit -ll`: **0 High y 0 Medium** (`bandit_medium_high` = 0 en `scripts/gate_baseline.json`; el gate impide que suba); `mark_safe` reemplazado por `format_html` y JSON-LD escapado (`SEC-14`) | `scripts/gate_baseline.json`, `apps/website/templatetags/cloudinary_tags.py` |
 | Credenciales de clientes | `smtp_password` y `api_key` de `ClientEmailSettings` cifradas en reposo (`MultiFernet`, `FIELD_ENCRYPTION_KEY`; producción falla al importar sin la clave); el admin no devuelve el secreto (`SEC-06`) | `apps/tenants/models.py`, `Inventario_Secretos.md` |
 | Admin | Todo `ModelAdmin` con datos de clientes hereda un único `TenantAdminMixin`: el staff ve solo su tenant (lista, filtros y desplegables FK); `ClientAdmin`, `/superadmin/nuevo/` y `/tenants/` solo superuser (`SEC-05`, `SEC-18`) | `apps/accounts/mixins.py`, `apps/accounts/tests_admin_scope.py` |
+| `/superadmin/` | Rate limit de 5 fallos/15 min por IP+usuario (429 con el mismo error genérico) y segundo factor TOTP (`django-otp`) tras el interruptor `ADMIN_OTP_REQUIRED` (apagado por defecto). Encendido, el admin y las vistas propias `/superadmin/nuevo/` y `/tenants/` exigen `is_verified()`; ver §1.1 (`SEC-13`) | `apps/core/admin_site.py`, `apps/accounts/decorators.py::superuser_otp_required`, `apps/core/tests/test_admin_otp.py` |
 | Roles del dashboard | Matriz única `DASHBOARD_PERMISSIONS` aplicada con `tenant_permission_required`: `viewer` solo lectura, `editor` no borra ni cambia la marca (`DASH-04`) | `apps/accounts/permissions.py` |
 | Subidas | Validación en servidor del contenido real (Pillow), sin SVG, tope de 10 MB en las 6 subidas del dashboard y los logos (`SEC-11`) | `apps/core/cloudinary_utils.py` |
 | Logs y login | Sin emails en logs (`email_ref`, guardia AST); un solo login (`client_login`) sin enumeración de usuarios y con `next` validado (`SEC-07`, `SEC-08`) | `apps/website/auth_views.py` |
@@ -27,13 +28,26 @@
 | Privacidad | Páginas `/privacidad/` (cliente y plataforma) con versión vigente; consentimiento no pre-marcado en contacto y checkout, con fecha, versión e IP (`LEY-01`) | ver §3.2 |
 | Atajos de desarrollo | `?tenant=<slug>` solo funciona con `DEBUG=True` | `apps/tenants/middleware.py::_detect_tenant` |
 
+### 1.1 Segundo factor en `/superadmin/` (`SEC-13`)
+
+Aplica a todo usuario `is_staff`. No hay alta por pantalla: la inscripción es solo por comando.
+
+**Orden obligatorio (si no, te quedas fuera):** inscribir → probar el token → recién entonces encender el interruptor.
+
+1. Con el interruptor apagado, en el shell de Render: `python manage.py otp_enroll <usuario>`. Imprime la URI `otpauth://`, la clave base32 y 10 códigos de respaldo, **una sola vez**. Pega la clave en la app autenticadora y guarda los códigos fuera del repo. Si el usuario ya tiene dispositivo el comando se niega salvo `--replace`.
+2. Prueba el token: con `ADMIN_OTP_REQUIRED=true` en un entorno local, o verificando que la app genera códigos para el emisor `AndesScale`.
+3. Enciende `ADMIN_OTP_REQUIRED=true` en Render y prueba el login (usuario, contraseña y código) **con otra sesión de admin ya iniciada y abierta**.
+
+Las claves TOTP viven en la base (`otp_totp_totpdevice`). Un token inválido da el mismo error que una contraseña incorrecta y cuenta para el rate limit.
+
+**Recuperación:** (1) usa un código de respaldo en el campo del código (sirve una sola vez); luego reinscríbete con `otp_enroll <usuario> --replace`. (2) Último recurso: apaga `ADMIN_OTP_REQUIRED` en Render, redespliega y entra con contraseña; si no queda ningún superusuario utilizable, crea uno con `createsuperuser` en el shell de Render con el interruptor apagado.
+
 ## 2. Hallazgos abiertos
 
-Cerrados en las rondas 4 a 12: `SEC-05`/`SEC-05b`, `SEC-06`, `SEC-07`, `SEC-08`, `SEC-10`, `SEC-11`, `SEC-14`, `SEC-15`, `SEC-17`, `SEC-18` (detalle y commit en `historico/KANBAN_HISTORICO.md`).
+Cerrados en las rondas 4 a 12: `SEC-05`/`SEC-05b`, `SEC-06`, `SEC-07`, `SEC-08`, `SEC-10`, `SEC-11`, `SEC-13`, `SEC-14`, `SEC-15`, `SEC-17`, `SEC-18` (detalle y commit en `historico/KANBAN_HISTORICO.md`).
 
 | Card | Prioridad | Hallazgo | Evidencia | Riesgo |
 |---|---|---|---|---|
-| `SEC-13` | P1 | `/superadmin/` sin segundo factor y fuera del rate limiter propio | `config/urls.py:16`; `RateLimiter` solo en `client_login` | Fuerza bruta contra la cuenta con más privilegios |
 | `SEC-09` | P2 (bloqueada) | `/checkout/` excluido de la CSP | `security_headers.py` | Requiere sandbox real de MercadoPago |
 | `SEC-20` | P3 | `script-src` con `'unsafe-eval'` (`CONS-14`, 2026-11-28): la build estándar de Alpine.js lo exige | `security_headers.py` | Bajo mientras exista `'unsafe-inline'`; salida = build `@alpinejs/csp` moviendo cada expresión inline a `Alpine.data()` en todos los temas |
 | `OPS-05` | P3 | Rate limiter sobre cache en memoria del proceso | `apps/core/rate_limit.py` | Se reinicia en cada deploy y no se comparte entre procesos |

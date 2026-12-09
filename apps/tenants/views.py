@@ -2,10 +2,10 @@
 import logging
 
 from django.contrib import messages
-from django.contrib.auth.decorators import user_passes_test
 from django.db import transaction
 from django.shortcuts import redirect, render
 
+from apps.accounts.decorators import superuser_otp_required
 from apps.website.models import Section
 
 from .forms import TenantOnboardingForm
@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 # --- VISTA 1: ONBOARDING (Corregida) ---
 # SEC-05: crear tenants y listar todos los clientes es solo para superuser
 # (antes bastaba is_staff, que un usuario de un tenant puede tener).
-@user_passes_test(lambda u: u.is_superuser)
+@superuser_otp_required
 def onboarding_view(request):
     if request.method == 'POST':
         form = TenantOnboardingForm(request.POST, request.FILES)
@@ -93,7 +93,7 @@ def onboarding_view(request):
 
 
 # --- VISTA 2: LISTA DE CLIENTES ---
-@user_passes_test(lambda u: u.is_superuser)
+@superuser_otp_required
 def tenant_list(request):
     clients = Client.objects.all().order_by('-created_at')
     return render(request, 'tenants/admin/tenant_list.html', {'clients': clients})

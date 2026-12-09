@@ -24,7 +24,7 @@ import logging
 
 from cloudinary import CloudinaryResource
 
-from apps.core.cloudinary_utils import delete_from_cloudinary
+from apps.core.cloudinary_utils import delete_from_cloudinary, public_id_in_use
 
 logger = logging.getLogger(__name__)
 
@@ -78,6 +78,9 @@ def delete_cloudinary_assets_on_delete(sender, instance, **kwargs):
     la eliminación del registro de DB.
     """
     model_name = instance.__class__.__name__
+    if getattr(instance, '_cloudinary_cleaned', False):
+        # La vista ya resolvió el borrado en Cloudinary (un solo lugar).
+        return
     cloudinary_fields = _get_cloudinary_fields(instance)
 
     if not cloudinary_fields:
@@ -85,6 +88,12 @@ def delete_cloudinary_assets_on_delete(sender, instance, **kwargs):
         return
 
     for field_name, public_id, resource_type in cloudinary_fields:
+        if public_id_in_use(public_id, exclude=(sender, instance.pk)):
+            logger.info(
+                f"[Cloudinary] Asset conservado: otra fila lo usa — modelo={model_name} "
+                f"pk={instance.pk} campo={field_name} public_id={public_id}"
+            )
+            continue
         try:
             result = delete_from_cloudinary(public_id, resource_type=resource_type)
             if result and result.get('result') == 'ok':
@@ -138,7 +147,7 @@ def register_cloudinary_signals():
 
     # apps.website
     try:
-        from apps.website.models import GalleryItem, Section, Service
+        from apps.website.models import GalleryItem, MediaAsset, Section, Service
         post_delete.connect(
             delete_cloudinary_assets_on_delete,
             sender=Section,
@@ -154,7 +163,12 @@ def register_cloudinary_signals():
             sender=GalleryItem,
             dispatch_uid='cloudinary_delete_galleryitem',
         )
-        logger.debug("[Cloudinary] Signals conectados: Section, Service, GalleryItem")
+        post_delete.connect(
+            delete_cloudinary_assets_on_delete,
+            sender=MediaAsset,
+            dispatch_uid='cloudinary_delete_mediaasset',
+        )
+        logger.debug("[Cloudinary] Signals conectados: Section, Service, GalleryItem, MediaAsset")
     except ImportError:
         logger.warning("[Cloudinary] No se pudo importar Section, Service o GalleryItem")
 

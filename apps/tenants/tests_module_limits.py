@@ -190,3 +190,16 @@ class ModuleLimitsTests(TestCase):
         self._mk_items(1)
         html = self.client.get(reverse('dashboard_gallery'), HTTP_HOST=HOST_A).content.decode()
         self.assertIn('1 de 2 usadas', html)
+
+
+class LegacyMediaUsageTests(TestCase):
+    """MOD-01 3a: los assets importados del sitio existente no cuentan en el cupo."""
+
+    def test_legacy_import_assets_do_not_count(self):
+        from apps.website.models import MediaAsset
+
+        c = _mk_client("Legacy", "legacy-usage.test")
+        MediaAsset.objects.create(client=c, kind="image", image="tenants/l/media/a")
+        MediaAsset.objects.create(
+            client=c, kind="image", image="tenants/l/gallery/b", legacy_import=True)
+        self.assertEqual(modules.usage_for(c, "media"), 1)

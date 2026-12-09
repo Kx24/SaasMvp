@@ -1,0 +1,33 @@
+{% extends "admin/login.html" %}
+{% load i18n %}
+
+{% block content %}
+{% if form.non_field_errors %}
+{% for error in form.non_field_errors %}
+<p class="errornote">{{ error }}</p>
+{% endfor %}
+{% elif form.errors %}
+<p class="errornote">{% translate "Please correct the error below." %}</p>
+{% endif %}
+
+<div id="content-main">
+<form action="{{ app_path }}" method="post" id="login-form">{% csrf_token %}
+  <div class="form-row">
+    {{ form.username.errors }}
+    {{ form.username.label_tag }} {{ form.username }}
+  </div>
+  <div class="form-row">
+    {{ form.password.errors }}
+    {{ form.password.label_tag }} {{ form.password }}
+    <input type="hidden" name="next" value="{{ next }}">
+  </div>
+  <div class="form-row">
+    <label for="id_otp_token" class="required">Código de verificación:</label>
+    <input type="text" name="otp_token" id="id_otp_token" autocomplete="one-time-code" inputmode="numeric" autocapitalize="off" required>
+  </div>
+  <div class="submit-row">
+    <input type="submit" value="{% translate 'Log in' %}">
+  </div>
+</form>
+</div>
+{% endblock %}

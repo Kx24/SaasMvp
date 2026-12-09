@@ -41,7 +41,7 @@ Además: si la clave está en un commit, revocarla basta; reescribir el historia
 
 ### 2b. Acceso indebido a un tenant o a `/superadmin/`
 
-**Señales:** cambios de contenido que nadie hizo; logins desconocidos; correos de contacto/dashboard alterados; usuarios staff que no reconoces; ráfaga de 401/403 o de intentos en el log. Nota: `/superadmin/` aún no tiene segundo factor ni rate limit propio (`SEC-13`, abierto).
+**Señales:** cambios de contenido que nadie hizo; logins desconocidos; correos de contacto/dashboard alterados; usuarios staff que no reconoces; ráfaga de 401/403 o de intentos en el log. Nota: `/superadmin/` tiene rate limit propio (5 fallos por IP y usuario cada 15 min, `SEC-13`) y segundo factor TOTP **si `ADMIN_OTP_REQUIRED` está encendido** (viene apagado por defecto; ver `SEGURIDAD.md`).
 
 **Contener:**
 1. Cambiar la contraseña de la cuenta afectada (en `/superadmin/` o con `python manage.py changepassword <usuario>` desde la shell de Render).
@@ -50,7 +50,7 @@ Además: si la clave está en un commit, revocarla basta; reescribir el historia
 4. Si el acceso vino por una contraseña filtrada o reutilizada, pide al cliente cambiarla.
 5. Si un tenant ve datos de otro: es un bug de aislamiento, no solo un acceso — captura la URL y el usuario, y corre `python manage.py test apps.tenants.tests_isolation` contra el código desplegado.
 
-**Recuperar:** revisar y revertir los cambios hechos (galería, secciones, servicios, marca) desde el dashboard o el admin; comprobar `ClientSettings` y destinos de los correos de contacto; avisar al cliente afectado. Cuando exista `SEC-13`, activar el segundo factor para staff.
+**Recuperar:** revisar y revertir los cambios hechos (galería, secciones, servicios, marca) desde el dashboard o el admin; comprobar `ClientSettings` y destinos de los correos de contacto; avisar al cliente afectado. Si `ADMIN_OTP_REQUIRED` sigue apagado, inscribir a los usuarios staff con `python manage.py otp_enroll <usuario>` y encenderlo; si ya está encendido, reemplazar el dispositivo de la cuenta afectada con `otp_enroll <usuario> --replace`.
 
 ### 2c. Base de datos dañada o borrada
 
