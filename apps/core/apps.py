@@ -1,7 +1,14 @@
 from django.apps import AppConfig
+from django.contrib.admin import apps as admin_apps
+
+
+class SecureAdminConfig(admin_apps.AdminConfig):
+    default = False  # el default de apps.core sigue siendo CoreConfig
+    default_site = 'apps.core.admin_site.SecureAdminSite'
 
 
 class CoreConfig(AppConfig):
+    default = True
     default_auto_field = 'django.db.models.BigAutoField'
     name = 'apps.core'
 

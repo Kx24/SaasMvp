@@ -95,6 +95,16 @@ class Section(models.Model):
         help_text='Imagen de fondo del hero → Cloudinary: tenants/{slug}/sections/',
         )
 
+    # MOD-01 parte 3a: referencia al pool; las lecturas siguen en los campos viejos.
+    image_media = models.ForeignKey(
+        'website.MediaAsset', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='+', help_text='Medio del pool equivalente a image (MOD-01 3a).',
+    )
+    background_media = models.ForeignKey(
+        'website.MediaAsset', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='+', help_text='Medio del pool equivalente a background_image (MOD-01 3a).',
+    )
+
     # --- CONFIGURACIÓN ---
     order = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
@@ -214,6 +224,12 @@ class Service(models.Model):
         blank=True,
         null=True,
         help_text="Imagen del servicio → Cloudinary: tenants/{slug}/services/"
+    )
+
+    # MOD-01 parte 3a: referencia al pool; las lecturas siguen en el campo viejo.
+    image_media = models.ForeignKey(
+        'website.MediaAsset', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='+', help_text='Medio del pool equivalente a image (MOD-01 3a).',
     )
 
     # --- PRICING ---
@@ -529,6 +545,12 @@ class GalleryItem(models.Model):
         help_text='Imagen → Cloudinary: tenants/{slug}/gallery/',
     )
 
+    # MOD-01 parte 3a: referencia al pool; las lecturas siguen en image.
+    media = models.ForeignKey(
+        'website.MediaAsset', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='+', help_text='Medio del pool equivalente a image (MOD-01 3a).',
+    )
+
 
     # --- CONFIGURACIÓN ---
     cta_text = models.CharField(
@@ -808,6 +830,8 @@ class MediaAsset(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
     is_active = models.BooleanField(default=True)
+    # Creado al migrar imágenes que el sitio ya usaba (MOD-01 3a): no cuenta en el cupo.
+    legacy_import = models.BooleanField(default=False)
 
     objects = TenantAwareManager()
 

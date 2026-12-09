@@ -6,7 +6,7 @@
       "id": "BOLT-85",
       "maestra": "MOD-01",
       "titulo": "MOD-01 parte 3a: el pool referencia lo que el sitio ya usa",
-      "estado": "TODO",
+      "estado": "DONE",
       "spec": "BOLT-85.md",
       "red_tests": [
         "apps.website.tests.test_media_pool_migration",
@@ -14,26 +14,52 @@
       ],
       "permite_migracion": true,
       "deps_permitidas": [],
-      "rutas_permitidas_extra": []
+      "rutas_permitidas_extra": [],
+      "costo_usd": 0.94,
+      "tests": 1046,
+      "hallazgos": [
+        "La reversa de 0028 limpia las referencias a assets legacy_import y borra esos assets sin distinguir referencias creadas después. Es aceptable porque revertir a 0026 elimina las columnas.",
+        "`public_id_in_use` filtra con regex (`__regex`) sobre varias tablas en cada borrado. Es correcto, pero puede ser lento con tablas grandes. Conviene medirlo en 3b."
+      ],
+      "revisar_humano": [
+        "Ensayar 0028 en una rama de Neon con datos reales antes de desplegar. Verificar cuántos assets se crean y que ninguno tenga public_id vacío. El dev no probó `migrate website 0026` contra una base real.",
+        "0028 pasa el valor crudo del CloudinaryField al crear el asset. El dev nota que un valor sin prefijo puede guardarse como `image/upload/<pid>`. `str()` coincide, pero la forma de la cadena en la base puede cambiar. No se verificó contra la base de desarrollo. Confirmar con datos reales.",
+        "Cambio de comportamiento en la vista: media_delete ahora rechaza borrar un medio en uso. El texto visible al cliente es \"Está en uso en tu sitio. Quítalo primero de la sección o el servicio donde se usa.\"",
+        "El dev puso `_cloudinary_cleaned` en la instancia para evitar la doble llamada a Cloudinary, porque los tests existentes exigen conservar el asset si Cloudinary falla. La señal y la vista siguen siendo dos caminos de borrado. Valorar si es aceptable para la 3b.",
+        "Decisión del dueño aplicada: el cupo solo cuenta las subidas nuevas (legacy_import no cuenta)."
+      ]
     },
     {
       "id": "BOLT-86",
       "maestra": "SEC-13",
       "titulo": "SEC-13 parte 1: rate limit en el login de /superadmin/",
-      "estado": "TODO",
+      "estado": "DONE",
       "spec": "BOLT-86.md",
       "red_tests": [
         "apps.core.tests.test_admin_login_rate_limit"
       ],
       "permite_migracion": false,
       "deps_permitidas": [],
-      "rutas_permitidas_extra": []
+      "rutas_permitidas_extra": [],
+      "costo_usd": 0.51,
+      "tests": 1055,
+      "hallazgos": [
+        "Nit: en config/settings/base.py el bloque RATE_LIMIT_ADMIN_* quedó entre el comentario 'Cuando un usuario no logueado...' y LOGIN_URL, así que el comentario ya no describe la línea que tiene debajo.",
+        "Nit de formato: en apps/core/apps.py falta el espacio en `default_site ='...'` (ruff no lo marcó).",
+        "El límite es por IP+usuario, así que quien rote usuarios desde una misma IP no queda bloqueado. Es lo que dicta el spec, y la defensa parcial (cache en memoria, OPS-05) ya está documentada."
+      ],
+      "revisar_humano": [
+        "Probar a mano en dev /superadmin/login/ y /superadmin/ (el DoD lo pide y el dev solo lo cubrió con tests). Anotarlo en el PR.",
+        "Cambio en INSTALLED_APPS: 'django.contrib.admin' pasó a 'apps.core.apps.SecureAdminConfig'. Confirmar que check y el arranque en Render no muestran avisos.",
+        "Con el límite alcanzado, el login corre con una contraseña aleatoria forzada. Eso genera un intento de autenticación fallido real (por ejemplo señales user_login_failed). Es una decisión del dev que el spec no cubría.",
+        "Texto visible: el 429 muestra el error estándar de credenciales y no dice 'demasiados intentos', como pide el spec."
+      ]
     },
     {
       "id": "BOLT-87",
       "maestra": "SEC-13",
       "titulo": "SEC-13 parte 2: segundo factor (TOTP) en /superadmin/",
-      "estado": "TODO",
+      "estado": "DONE",
       "spec": "BOLT-87.md",
       "red_tests": [
         "apps.core.tests.test_admin_otp"
@@ -42,7 +68,21 @@
       "deps_permitidas": [
         "django-otp"
       ],
-      "rutas_permitidas_extra": []
+      "rutas_permitidas_extra": [],
+      "costo_usd": 1.89,
+      "tests": 1073,
+      "hallazgos": [
+        "Runbook_Incidentes.md (líneas 44 y 53) sigue diciendo que /superadmin/ no tiene segundo factor ni rate limit; está desactualizado.",
+        "pip-audit no se corrió sobre django-otp 1.8.0; hay que revisarlo en la CI.",
+        "Con django-otp instalado, el Python de producción necesita migrar las tablas otp_* (las crea el propio paquete) en el despliegue."
+      ],
+      "revisar_humano": [
+        "Nuevo flujo de autenticación del admin: AdminOTPAuthenticationForm elige el dispositivo por la forma del token (6 dígitos = TOTP, otro = respaldo). Decisión del dev que el spec no cubría.",
+        "Plantilla propia templates/admin/login_otp.html con texto visible 'Código de verificación'.",
+        "Cambios en settings base: INSTALLED_APPS, OTPMiddleware y ADMIN_OTP_REQUIRED. production.py, render.yaml y build.sh no se tocaron.",
+        "Antes de encender ADMIN_OTP_REQUIRED en Render: inscribirte con otp_enroll, guardar los 10 códigos de respaldo y mantener otra sesión de admin abierta.",
+        "El rojo se confirmó con el gate, pero el módulo de tests usa un proxy perezoso de modelos de django_otp. Conviene mirar que no oculte nada."
+      ]
     }
   ]
 }
