@@ -168,10 +168,13 @@ def _usage_gallery(client):
 
 
 def _usage_media(client):
-    """Solo imágenes: los embeds no son archivos (tope técnico MEDIA_MAX_EMBEDS)."""
+    """Solo imágenes subidas: los embeds no son archivos (tope técnico MEDIA_MAX_EMBEDS)
+    y las importadas del sitio existente (``legacy_import``) nunca cuentan."""
     from apps.website.models import MediaAsset
 
-    return MediaAsset.objects.filter(client=client, kind='image').count()
+    return MediaAsset.objects.filter(
+        client=client, kind='image', legacy_import=False
+    ).count()
 
 
 def limit_for(client, key):

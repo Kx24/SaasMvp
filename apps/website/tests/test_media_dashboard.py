@@ -148,3 +148,15 @@ class MediaDeleteTests(MediaDashboardBase):
         asset = make_image(self.tenant, 'tenants/med-dash/media/a')
         self.assertEqual(self.get(self.url(asset)).status_code, 405)
         self.assertTrue(MediaAsset.objects.filter(id=asset.id).exists())
+
+    def test_asset_in_use_by_service_is_rejected(self):
+        from apps.website.models import Service
+
+        asset = make_image(self.tenant, 'tenants/med-dash/media/en-uso')
+        Service.objects.create(client=self.tenant, name='S', image_media=asset)
+        with mock.patch(DELETE) as delete:
+            response = self.post(self.url(asset), follow=True)
+        delete.assert_not_called()
+        self.assertTrue(MediaAsset.objects.filter(id=asset.id).exists())
+        self.assertIn('Está en uso en tu sitio. Quítalo primero de la sección o el servicio '
+                      'donde se usa.', self.message_texts(response))
