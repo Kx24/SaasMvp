@@ -6,7 +6,7 @@ Rama `agent/ronda19` · generado por `orchestrate.py` (no editar a mano).
 |---|---|---|---|---|---|
 | `BOLT-85` | `MOD-01` | MOD-01 parte 3a: el pool referencia lo que el sitio ya usa | ✅ DONE | 1046 | 0.94 |
 | `BOLT-86` | `SEC-13` | SEC-13 parte 1: rate limit en el login de /superadmin/ | ✅ DONE | 1055 | 0.51 |
-| `BOLT-87` | `SEC-13` | SEC-13 parte 2: segundo factor (TOTP) en /superadmin/ | ⏳ TODO |  |  |
+| `BOLT-87` | `SEC-13` | SEC-13 parte 2: segundo factor (TOTP) en /superadmin/ | ✅ DONE | 1073 | 1.89 |
 
 ## Revisar a mano en el PR
 
@@ -19,6 +19,11 @@ Rama `agent/ronda19` · generado por `orchestrate.py` (no editar a mano).
 - `BOLT-86`: Cambio en INSTALLED_APPS: 'django.contrib.admin' pasó a 'apps.core.apps.SecureAdminConfig'. Confirmar que check y el arranque en Render no muestran avisos.
 - `BOLT-86`: Con el límite alcanzado, el login corre con una contraseña aleatoria forzada. Eso genera un intento de autenticación fallido real (por ejemplo señales user_login_failed). Es una decisión del dev que el spec no cubría.
 - `BOLT-86`: Texto visible: el 429 muestra el error estándar de credenciales y no dice 'demasiados intentos', como pide el spec.
+- `BOLT-87`: Nuevo flujo de autenticación del admin: AdminOTPAuthenticationForm elige el dispositivo por la forma del token (6 dígitos = TOTP, otro = respaldo). Decisión del dev que el spec no cubría.
+- `BOLT-87`: Plantilla propia templates/admin/login_otp.html con texto visible 'Código de verificación'.
+- `BOLT-87`: Cambios en settings base: INSTALLED_APPS, OTPMiddleware y ADMIN_OTP_REQUIRED. production.py, render.yaml y build.sh no se tocaron.
+- `BOLT-87`: Antes de encender ADMIN_OTP_REQUIRED en Render: inscribirte con otp_enroll, guardar los 10 códigos de respaldo y mantener otra sesión de admin abierta.
+- `BOLT-87`: El rojo se confirmó con el gate, pero el módulo de tests usa un proxy perezoso de modelos de django_otp. Conviene mirar que no oculte nada.
 
 ## Hallazgos incidentales
 
@@ -27,3 +32,6 @@ Rama `agent/ronda19` · generado por `orchestrate.py` (no editar a mano).
 - `BOLT-86`: Nit: en config/settings/base.py el bloque RATE_LIMIT_ADMIN_* quedó entre el comentario 'Cuando un usuario no logueado...' y LOGIN_URL, así que el comentario ya no describe la línea que tiene debajo.
 - `BOLT-86`: Nit de formato: en apps/core/apps.py falta el espacio en `default_site ='...'` (ruff no lo marcó).
 - `BOLT-86`: El límite es por IP+usuario, así que quien rote usuarios desde una misma IP no queda bloqueado. Es lo que dicta el spec, y la defensa parcial (cache en memoria, OPS-05) ya está documentada.
+- `BOLT-87`: Runbook_Incidentes.md (líneas 44 y 53) sigue diciendo que /superadmin/ no tiene segundo factor ni rate limit; está desactualizado.
+- `BOLT-87`: pip-audit no se corrió sobre django-otp 1.8.0; hay que revisarlo en la CI.
+- `BOLT-87`: Con django-otp instalado, el Python de producción necesita migrar las tablas otp_* (las crea el propio paquete) en el despliegue.

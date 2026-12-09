@@ -80,7 +80,12 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django.contrib.humanize',
     'django.contrib.sitemaps',
-    
+
+    # Segundo factor para /superadmin/ (SEC-13 / BOLT-87)
+    'django_otp',
+    'django_otp.plugins.otp_totp',
+    'django_otp.plugins.otp_static',
+
     # Local apps
     'apps.core',
     'apps.tenants',
@@ -103,6 +108,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'django_otp.middleware.OTPMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     # Tenant middleware - después de AuthenticationMiddleware
@@ -361,6 +367,11 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # SEC-13 / BOLT-86: rate limit del login de /superadmin/ (fallos por IP+usuario)
 RATE_LIMIT_ADMIN_LOGIN_LIMIT = 5
 RATE_LIMIT_ADMIN_LOGIN_PERIOD = 900  # 15 minutos
+
+# SEC-13 / BOLT-87: segundo factor (TOTP) en /superadmin/. Interruptor APAGADO
+# por defecto: encenderlo solo tras inscribir el dispositivo con `otp_enroll`.
+ADMIN_OTP_REQUIRED = config('ADMIN_OTP_REQUIRED', default=False, cast=bool)
+OTP_TOTP_ISSUER = 'AndesScale'
 
 LOGIN_URL = '/superadmin/login/'  
 

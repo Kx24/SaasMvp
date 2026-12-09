@@ -59,7 +59,7 @@
       "id": "BOLT-87",
       "maestra": "SEC-13",
       "titulo": "SEC-13 parte 2: segundo factor (TOTP) en /superadmin/",
-      "estado": "TODO",
+      "estado": "DONE",
       "spec": "BOLT-87.md",
       "red_tests": [
         "apps.core.tests.test_admin_otp"
@@ -68,7 +68,21 @@
       "deps_permitidas": [
         "django-otp"
       ],
-      "rutas_permitidas_extra": []
+      "rutas_permitidas_extra": [],
+      "costo_usd": 1.89,
+      "tests": 1073,
+      "hallazgos": [
+        "Runbook_Incidentes.md (líneas 44 y 53) sigue diciendo que /superadmin/ no tiene segundo factor ni rate limit; está desactualizado.",
+        "pip-audit no se corrió sobre django-otp 1.8.0; hay que revisarlo en la CI.",
+        "Con django-otp instalado, el Python de producción necesita migrar las tablas otp_* (las crea el propio paquete) en el despliegue."
+      ],
+      "revisar_humano": [
+        "Nuevo flujo de autenticación del admin: AdminOTPAuthenticationForm elige el dispositivo por la forma del token (6 dígitos = TOTP, otro = respaldo). Decisión del dev que el spec no cubría.",
+        "Plantilla propia templates/admin/login_otp.html con texto visible 'Código de verificación'.",
+        "Cambios en settings base: INSTALLED_APPS, OTPMiddleware y ADMIN_OTP_REQUIRED. production.py, render.yaml y build.sh no se tocaron.",
+        "Antes de encender ADMIN_OTP_REQUIRED en Render: inscribirte con otp_enroll, guardar los 10 códigos de respaldo y mantener otra sesión de admin abierta.",
+        "El rojo se confirmó con el gate, pero el módulo de tests usa un proxy perezoso de modelos de django_otp. Conviene mirar que no oculte nada."
+      ]
     }
   ]
 }

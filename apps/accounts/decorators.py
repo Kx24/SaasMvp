@@ -12,7 +12,9 @@ accediera a vistas de dashboard cuando `request.client == B`).
 """
 import functools
 
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import redirect_to_login
 from django.http import HttpResponseForbidden
 
 from apps.accounts.permissions import has_dashboard_permission
@@ -46,6 +48,27 @@ def tenant_member_required(view_func):
         return view_func(request, *args, **kwargs)
 
     return login_required(login_url='/auth/login/')(_check_tenant_membership)
+
+
+def superuser_otp_required(view_func):
+    """
+    Vistas propias de /superadmin/: exige ``is_superuser`` y, con
+    ``ADMIN_OTP_REQUIRED`` encendido, un segundo factor verificado
+    (``is_verified()``). Si no, redirige al login del admin (SEC-13 / BOLT-87).
+    """
+
+    @functools.wraps(view_func)
+    def _wrapped(request, *args, **kwargs):
+        user = request.user
+        if user.is_authenticated and user.is_superuser:
+            if not getattr(settings, 'ADMIN_OTP_REQUIRED', False):
+                return view_func(request, *args, **kwargs)
+            verified = getattr(user, 'is_verified', None)
+            if verified and verified():
+                return view_func(request, *args, **kwargs)
+        return redirect_to_login(request.get_full_path(), settings.LOGIN_URL)
+
+    return _wrapped
 
 
 def tenant_permission_required(action):

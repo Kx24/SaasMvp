@@ -39,6 +39,7 @@
 | `SEC-15` | Runbook de incidentes y rotación de secretos (`Documentacion/Runbook_Incidentes.md`): primeros 15 minutos, fuga de secreto, acceso indebido, base dañada (con `DB-02` pendiente), deploy caído, correo/dominio comprometido, datos personales (remite a `LEY-06`), contactos y registro de incidentes | 2026-11-18 | `BOLT-67` |
 | `SEC-19` | `tenant_static` y `get_tenant_media_url` rechazan rutas con `../` o absolutas que salen de `MEDIA_ROOT/tenants/<slug>/` (helper `_tenant_file_exists` con `resolve()` + `is_relative_to`); caen al fallback / cadena vacía | 2026-11-22 | `BOLT-78` |
 | `SEC-13` (parte 1) | Rate limit en el login de `/superadmin/`: `SecureAdminSite` (`apps/core/admin_site.py`, vía `SecureAdminConfig.default_site`), 5 fallos por IP+usuario en 15 min, 429 con el mismo error genérico, log con usuario hasheado (`apps.core.tests.test_admin_login_rate_limit`) | 2026-12-08 | `BOLT-86` |
+| `SEC-13` (parte 2) | Segundo factor TOTP en `/superadmin/` con `django-otp` 1.8.0 tras `ADMIN_OTP_REQUIRED` (apagado por defecto): login con token, `superuser_otp_required` en `/superadmin/nuevo/` y `/tenants/`, comando `otp_enroll` con códigos de respaldo (`apps.core.tests.test_admin_otp`) | 2026-12-08 | `BOLT-87` |
 
 \* commit del gate de seguridad completo en `feature/RanchocachimbaEtapa1`.
 
