@@ -22,7 +22,7 @@
     {% if dash_perms.delete_content %}
     <form method="post" action="{% url 'media_delete' asset.id %}"
           onsubmit="return confirm('¿Borrar este medio? No se puede deshacer.');"
-          class="absolute top-2 right-2 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100 transition-opacity">
+          class="absolute top-2 right-2 opacity-100 [@media(hover:hover)_and_(min-width:1024px)]:opacity-0 [@media(hover:hover)_and_(min-width:1024px)]:group-hover:opacity-100 [@media(hover:hover)_and_(min-width:1024px)]:focus-within:opacity-100 transition-opacity">
         {% csrf_token %}
         <button type="submit"
                 aria-label="Borrar {% if asset.title %}{{ asset.title }}{% elif asset.kind == 'embed' %}video{% else %}foto{% endif %}"

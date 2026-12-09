@@ -18,7 +18,7 @@ Mismo markup que media_tile.html; los data-* marcan lo que el script rellena o q
         {% if dash_perms.delete_content %}
         <form method="post" action="{% url 'media_delete' 0 %}" data-delete-form
               onsubmit="return confirm('¿Borrar este medio? No se puede deshacer.');"
-              class="absolute top-2 right-2 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100 transition-opacity">
+              class="absolute top-2 right-2 opacity-100 [@media(hover:hover)_and_(min-width:1024px)]:opacity-0 [@media(hover:hover)_and_(min-width:1024px)]:group-hover:opacity-100 [@media(hover:hover)_and_(min-width:1024px)]:focus-within:opacity-100 transition-opacity">
             {% csrf_token %}
             <button type="submit" data-delete-button aria-label="Borrar foto"
                     class="w-9 h-9 bg-white rounded-full flex items-center justify-center text-slate-700 hover:text-red-600 shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-slate-700">
