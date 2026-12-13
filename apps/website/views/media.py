@@ -42,6 +42,7 @@ logger = logging.getLogger(__name__)
 ALLOWED_FORMATS = ('jpg', 'jpeg', 'png', 'webp', 'heic')
 SIGNATURE_LIMIT = 30
 SIGNATURE_PERIOD = 600
+BATCH_MAX = 20
 
 
 def _error(message, status):
@@ -71,22 +72,8 @@ def _asset_payload(asset):
     }
 
 
-@require_POST
-@tenant_permission_required('edit_content')
-@module_required('media')
-def media_upload_signature(request):
-    client = request.client
-    limiter = RateLimiter(
-        request, scope='media_sign', limit=SIGNATURE_LIMIT, period=SIGNATURE_PERIOD
-    )
-    if limiter.is_exceeded():
-        return _error('Demasiados intentos. Espera unos minutos.', 429)
-    limiter.increment()
-
-    blocked = _limit_error(client)
-    if blocked:
-        return blocked
-
+def _signed_params(client):
+    """Un juego de parámetros firmados; carpeta y public_id los fija el servidor."""
     params = {
         'folder': get_cloudinary_folder(client.slug, 'media'),
         'public_id': uuid.uuid4().hex,
@@ -95,7 +82,7 @@ def media_upload_signature(request):
     }
     config = cloudinary.config()
     signature = cloudinary.utils.api_sign_request(params, config.api_secret)
-    return JsonResponse({
+    return {
         'signature': signature,
         'timestamp': params['timestamp'],
         'api_key': config.api_key,
@@ -104,7 +91,60 @@ def media_upload_signature(request):
         'public_id': params['public_id'],
         'allowed_formats': params['allowed_formats'],
         'upload_url': f'https://api.cloudinary.com/v1_1/{config.cloud_name}/image/upload',
-    })
+    }
+
+
+def _signature_throttled(request):
+    limiter = RateLimiter(
+        request, scope='media_sign', limit=SIGNATURE_LIMIT, period=SIGNATURE_PERIOD
+    )
+    if limiter.is_exceeded():
+        return _error('Demasiados intentos. Espera unos minutos.', 429)
+    limiter.increment()
+    return None
+
+
+@require_POST
+@tenant_permission_required('edit_content')
+@module_required('media')
+def media_upload_signature(request):
+    client = request.client
+    throttled = _signature_throttled(request)
+    if throttled:
+        return throttled
+
+    blocked = _limit_error(client)
+    if blocked:
+        return blocked
+
+    return JsonResponse(_signed_params(client))
+
+
+@require_POST
+@tenant_permission_required('edit_content')
+@module_required('media')
+def media_upload_signature_batch(request):
+    """Hasta ``BATCH_MAX`` firmas en un request; cada request suma 1 al limitador."""
+    client = request.client
+    throttled = _signature_throttled(request)
+    if throttled:
+        return throttled
+
+    try:
+        count = int(request.POST.get('count', ''))
+    except ValueError:
+        count = 0
+    if not 1 <= count <= BATCH_MAX:
+        return _error(f'La cantidad debe estar entre 1 y {BATCH_MAX}.', 400)
+
+    blocked = _limit_error(client)
+    if blocked:
+        return blocked
+
+    limit = limit_for(client, 'media')
+    if limit is not None:
+        count = min(count, max(limit - usage_for(client, 'media'), 0))
+    return JsonResponse({'signatures': [_signed_params(client) for _ in range(count)]})
 
 
 @require_POST

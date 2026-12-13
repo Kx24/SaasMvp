@@ -102,6 +102,7 @@ MODULES = (
             'dashboard_media',
             'media_delete',
             'media_upload_signature',
+            'media_upload_signature_batch',
             'media_upload_confirm',
             'media_embed_add',
             'media_pool',

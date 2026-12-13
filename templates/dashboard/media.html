@@ -16,6 +16,7 @@
 {% if dash_perms.edit_content %}
 <div id="media-uploader" class="mb-6" x-data="mediaUploader"
      data-sign-url="{% url 'media_upload_signature' %}"
+     data-sign-batch-url="{% url 'media_upload_signature_batch' %}"
      data-confirm-url="{% url 'media_upload_confirm' %}"
      data-embed-url="{% url 'media_embed_add' %}"
      data-remaining="{{ media_remaining|default_if_none:'' }}"

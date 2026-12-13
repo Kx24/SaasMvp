@@ -7,7 +7,7 @@ Rama `agent/ronda21` · generado por `orchestrate.py` (no editar a mano).
 | `BOLT-89` | `MOD-01` | MOD-01 3b-1: borrado seguro en un solo camino y "Usada en…" | ✅ DONE | 1103 | 1.25 |
 | `BOLT-90` | `MOD-01` | MOD-01 3b-2: el sitio público lee las imágenes desde el pool | ✅ DONE | 1114 | 1.62 |
 | `BOLT-91` | `MOD-01` | MOD-01 3b-3: selector de medios (modal con la grilla del pool) | ✅ DONE | 1135 | 2.5 |
-| `BOLT-92` | `MOD-01` | MOD-01 3b-4: firma por lote para tandas de más de 30 fotos | ⏳ TODO |  |  |
+| `BOLT-92` | `MOD-01` | MOD-01 3b-4: firma por lote para tandas de más de 30 fotos | ✅ DONE | 1142 | 0.82 |
 
 ## Revisar a mano en el PR
 
@@ -27,6 +27,11 @@ Rama `agent/ronda21` · generado por `orchestrate.py` (no editar a mano).
 - `BOLT-91`: Se retiró 'Galería' del menú del dashboard; confirmar que ningún tenant dependa de esa entrada.
 - `BOLT-91`: Se modificaron a mano 3 tests existentes (tests_module_access, test_media_dashboard, dashboard.spec.js) por el retiro de 'Galería'.
 - `BOLT-91`: El seed e2e ahora limpia y recrea el tenant picker-e2e.
+- `BOLT-92`: Prueba manual pendiente del DoD: tanda de más de 30 fotos contra Cloudinary real en desarrollo.
+- `BOLT-92`: Lógica nueva del JS (cola de firmas compartida, TTL de 50 min, reintento con firma individual) verificada solo con mocks en Playwright.
+- `BOLT-92`: El techo de firmas por ventana pasa de 30 firmas a 30 requests (decisión del spec); el límite efectivo queda en el cupo del plan y en la confirmación.
+- `BOLT-92`: El dev borró la decisión ① de DECISIONES.md sin renumerar las demás, para no romper citas por número.
+- `BOLT-92`: No pude leer el diff de Documentacion/ ni el cuerpo del e2e (Bash denegado); confirmar el cierre documental en el PR.
 
 ## Hallazgos incidentales
 
