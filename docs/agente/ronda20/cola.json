@@ -1,0 +1,21 @@
+{
+  "ronda": 20,
+  "rama": "agent/ronda20",
+  "cards": [
+    {
+      "id": "BOLT-88",
+      "maestra": "BIZ-02",
+      "titulo": "BIZ-02: renovación anual por plan, cupos desde el plan y beneficios con respaldo",
+      "estado": "TODO",
+      "spec": "BOLT-88.md",
+      "red_tests": [
+        "apps.tenants.tests_plan_quota",
+        "apps.tenants.tests_billing_migration",
+        "apps.orders.tests.test_setup_plans"
+      ],
+      "permite_migracion": true,
+      "deps_permitidas": [],
+      "rutas_permitidas_extra": []
+    }
+  ]
+}
