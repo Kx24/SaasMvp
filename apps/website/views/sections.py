@@ -11,7 +11,7 @@ from apps.tenants.modules import limit_for
 
 from ..forms import SectionForm
 from ..models import Section, Service
-from ._shared import _image_upload_ok
+from ._shared import _image_upload_ok, picked_pool_image
 
 logger = logging.getLogger(__name__)
 
@@ -54,12 +54,15 @@ def edit_section_dashboard(request, section_id):
     if request.method == 'POST':
         form = SectionForm(request.POST, instance=section)
         if form.is_valid():
+            picked_image = picked_pool_image(request, 'image_media_id')
+            picked_background = picked_pool_image(request, 'background_media_id')
             section = form.save(commit=False)
             old_image = str(section.image) if section.image else ''
+            old_background = str(section.background_image) if section.background_image else ''
             release_old = False
 
             # --- Eliminar imagen ---
-            if request.POST.get('clear_image') and section.image:
+            if request.POST.get('clear_image') and (section.image or section.image_media_id):
                 section.image = None
                 section.image_media = None
                 release_old = True
@@ -82,10 +85,24 @@ def edit_section_dashboard(request, section_id):
                     logger.error(f"[Section] Error subiendo imagen a Cloudinary: {e}")
                     messages.error(request, 'Error al subir la imagen. Los demás cambios sí fueron guardados.')
 
+            # --- Elegir del pool (una sola fuente: se libera el campo viejo) ---
+            elif picked_image:
+                section.image_media = picked_image
+                section.image = None
+                release_old = bool(old_image)
+
+            release_background = False
+            if picked_background:
+                section.background_media = picked_background
+                section.background_image = None
+                release_background = bool(old_background)
+
             section.save()
+            # Después de guardar: si un medio de Medios usa el archivo, se conserva.
             if release_old:
-                # Después de guardar: si un medio de Medios usa el archivo, se conserva.
                 release_cloudinary_file(old_image, exclude=(Section, section.pk))
+            if release_background:
+                release_cloudinary_file(old_background, exclude=(Section, section.pk))
             messages.success(
                 request,
                 f'Sección "{section.get_section_type_display()}" actualizada correctamente'

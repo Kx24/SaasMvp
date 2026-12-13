@@ -18,6 +18,7 @@ from .media import (
     dashboard_media,
     media_delete,
     media_embed_add,
+    media_pool,
     media_upload_confirm,
     media_upload_signature,
 )
@@ -42,5 +43,5 @@ __all__ = [
     'gallery_item_delete', 'gallery_item_edit', 'gallery_item_toggle', 'get_client_ip',
     'home', 'mark_contact_read', 'mark_contact_replied', 'privacy_policy', 'reorder_services',
     'toggle_service', 'toggle_service_active', 'toggle_service_featured',
-    'dashboard_media', 'media_delete', 'media_embed_add', 'media_upload_confirm', 'media_upload_signature',
+    'dashboard_media', 'media_delete', 'media_embed_add', 'media_pool', 'media_upload_confirm', 'media_upload_signature',
 ]

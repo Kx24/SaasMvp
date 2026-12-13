@@ -13,6 +13,7 @@ import cloudinary.utils
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
@@ -235,3 +236,29 @@ def media_delete(request, asset_id):
         return redirect('dashboard_media')
     messages.success(request, 'Medio borrado.')
     return redirect('dashboard_media')
+
+
+# ============================================================
+# MOD-01 3b-3: datos del selector de medios (modal con la grilla del pool)
+# ============================================================
+
+POOL_PAGE_SIZE = 24
+
+
+@tenant_permission_required('edit_content')
+@module_required('media')
+def media_pool(request):
+    assets = MediaAsset.objects.filter(
+        client=request.client, kind=MediaAsset.KIND_IMAGE, is_active=True
+    ).order_by('-created_at', '-id')
+    paginator = Paginator(assets, POOL_PAGE_SIZE)
+    page = paginator.get_page(request.GET.get('page'))
+    return JsonResponse({
+        'results': [
+            {'id': a.id, 'thumbnail_url': a.thumbnail_url(),
+             'alt_text': a.alt_text, 'title': a.title}
+            for a in page.object_list
+        ],
+        'has_next': page.has_next(),
+        'page': page.number,
+    })

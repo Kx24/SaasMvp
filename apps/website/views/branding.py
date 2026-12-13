@@ -22,7 +22,7 @@ from ..models import (
     Service,
     exclude_blocked,
 )
-from ._shared import _image_upload_ok
+from ._shared import _image_upload_ok, picked_pool_image
 
 logger = logging.getLogger(__name__)
 
@@ -141,6 +141,7 @@ def dashboard_portada(request):
 
         # ── Guardar imagen de fondo + toggle ──
         if action == 'save_hero_config':
+            picked_background = picked_pool_image(request, 'background_media_id')
             # Toggle show_default_hero
             settings.show_default_hero = 'show_default_hero' in request.POST
             settings.save(update_fields=['show_default_hero'])
@@ -172,6 +173,14 @@ def dashboard_portada(request):
                     logger.error(f"[Portada] Error subiendo background: {e}")
                     messages.error(request, 'Error al subir la imagen de fondo.')
                     return redirect('dashboard_portada')
+
+            elif picked_background:
+                old_background = (
+                    str(hero_section.background_image) if hero_section.background_image else '')
+                hero_section.background_media = picked_background
+                hero_section.background_image = None
+                hero_section.save(update_fields=['background_image', 'background_media'])
+                release_cloudinary_file(old_background, exclude=(Section, hero_section.pk))
 
             messages.success(request, 'Configuración de portada guardada.')
             return redirect('dashboard_portada')

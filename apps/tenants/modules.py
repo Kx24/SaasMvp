@@ -89,9 +89,7 @@ MODULES = (
         url_names=(
             'dashboard_gallery',
         ),
-        menu=(
-            MenuEntry('Galería', 'dashboard_gallery', 'images', 'edit_content', 50),
-        ),
+        # BOLT-91: la entrada "Galería" se retira del menú (las rutas siguen).
     ),
     Module(
         key='media',
@@ -106,6 +104,7 @@ MODULES = (
             'media_upload_signature',
             'media_upload_confirm',
             'media_embed_add',
+            'media_pool',
         ),
         menu=(
             MenuEntry('Medios', 'dashboard_media', 'media', 'view_dashboard', 45),

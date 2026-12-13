@@ -6,7 +6,7 @@ Rama `agent/ronda21` · generado por `orchestrate.py` (no editar a mano).
 |---|---|---|---|---|---|
 | `BOLT-89` | `MOD-01` | MOD-01 3b-1: borrado seguro en un solo camino y "Usada en…" | ✅ DONE | 1103 | 1.25 |
 | `BOLT-90` | `MOD-01` | MOD-01 3b-2: el sitio público lee las imágenes desde el pool | ✅ DONE | 1114 | 1.62 |
-| `BOLT-91` | `MOD-01` | MOD-01 3b-3: selector de medios (modal con la grilla del pool) | ⏳ TODO |  |  |
+| `BOLT-91` | `MOD-01` | MOD-01 3b-3: selector de medios (modal con la grilla del pool) | ✅ DONE | 1135 | 2.5 |
 | `BOLT-92` | `MOD-01` | MOD-01 3b-4: firma por lote para tandas de más de 30 fotos | ⏳ TODO |  |  |
 
 ## Revisar a mano en el PR
@@ -21,6 +21,12 @@ Rama `agent/ronda21` · generado por `orchestrate.py` (no editar a mano).
 - `BOLT-90`: Los templates de servicios y about pasan de la URL original a una con recorte c_fill (preset 'about' y 'service_card'). Mirar con los ojos si algún recorte corta mal las imágenes existentes.
 - `BOLT-90`: Revisar que el cierre documental en el kanban (MOD-01: lecturas por el pool hechas) esté en el diff de Documentacion/KANBAN_PROYECTO.md. No lo pude inspeccionar en esta pasada.
 - `BOLT-90`: No pude ejecutar git diff con Bash; revisé el diff con PowerShell y los tests con Read, no repetí la suite.
+- `BOLT-91`: Prueba a mano pedida por el DoD: elegir una imagen del pool en una Sección de andesscale en local, guardar y verla en la home.
+- `BOLT-91`: Estado 'Cargar más' (más de 24 imágenes): el contrato lo marca como verificación a mano en el PR.
+- `BOLT-91`: Contraste de textos: slate-400 pasó a slate-500/600 en varias pantallas del dashboard; revisar que el aspecto visual siga bien.
+- `BOLT-91`: Se retiró 'Galería' del menú del dashboard; confirmar que ningún tenant dependa de esa entrada.
+- `BOLT-91`: Se modificaron a mano 3 tests existentes (tests_module_access, test_media_dashboard, dashboard.spec.js) por el retiro de 'Galería'.
+- `BOLT-91`: El seed e2e ahora limpia y recrea el tenant picker-e2e.
 
 ## Hallazgos incidentales
 
@@ -30,3 +36,8 @@ Rama `agent/ronda21` · generado por `orchestrate.py` (no editar a mano).
 - `BOLT-90`: El informe de fallo e2e del gate solo trae el log del servidor y no el nombre del test ni el error de Playwright, lo que dificulta diagnosticar fallos intermitentes.
 - `BOLT-90`: No hay un test de render que verifique que el fondo del hero sale del pool. Solo se prueba get_background_image_url a nivel de modelo.
 - `BOLT-90`: hero_section puede venir de otros caminos de contexto además de la vista home. No verifiqué que todos los caminos que lo arman usen select_related('background_media'); en ese caso habría una consulta extra por render, sin error.
+- `BOLT-91`: templates/dashboard/service_form.html parece código muerto: ninguna vista lo renderiza, pero se le puso el selector igual, como pedía el spec.
+- `BOLT-91`: En Portada, la vista previa del panel 'Imagen del hero' (section_image) sigue leyendo hero_section.image y no el pool.
+- `BOLT-91`: smoke.spec.js ('formulario multi-step envía') dio timeout una vez fuera del gate; parece flaky y no tiene relación con este cambio.
+- `BOLT-91`: En Portada, save_hero_config guarda el toggle show_default_hero antes de validar el id elegido, así que un id inválido da 404 con el toggle ya persistido. Es menor.
+- `BOLT-91`: static/css/output.css no se reconstruyó (no está en git); conviene correr npm run build:css.

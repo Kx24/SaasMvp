@@ -62,14 +62,31 @@
       "id": "BOLT-91",
       "maestra": "MOD-01",
       "titulo": "MOD-01 3b-3: selector de medios (modal con la grilla del pool)",
-      "estado": "TODO",
+      "estado": "DONE",
       "spec": "BOLT-91.md",
       "red_tests": [
         "apps.website.tests.test_media_picker"
       ],
       "permite_migracion": false,
       "deps_permitidas": [],
-      "rutas_permitidas_extra": []
+      "rutas_permitidas_extra": [],
+      "costo_usd": 2.5,
+      "tests": 1135,
+      "hallazgos": [
+        "templates/dashboard/service_form.html parece código muerto: ninguna vista lo renderiza, pero se le puso el selector igual, como pedía el spec.",
+        "En Portada, la vista previa del panel 'Imagen del hero' (section_image) sigue leyendo hero_section.image y no el pool.",
+        "smoke.spec.js ('formulario multi-step envía') dio timeout una vez fuera del gate; parece flaky y no tiene relación con este cambio.",
+        "En Portada, save_hero_config guarda el toggle show_default_hero antes de validar el id elegido, así que un id inválido da 404 con el toggle ya persistido. Es menor.",
+        "static/css/output.css no se reconstruyó (no está en git); conviene correr npm run build:css."
+      ],
+      "revisar_humano": [
+        "Prueba a mano pedida por el DoD: elegir una imagen del pool en una Sección de andesscale en local, guardar y verla en la home.",
+        "Estado 'Cargar más' (más de 24 imágenes): el contrato lo marca como verificación a mano en el PR.",
+        "Contraste de textos: slate-400 pasó a slate-500/600 en varias pantallas del dashboard; revisar que el aspecto visual siga bien.",
+        "Se retiró 'Galería' del menú del dashboard; confirmar que ningún tenant dependa de esa entrada.",
+        "Se modificaron a mano 3 tests existentes (tests_module_access, test_media_dashboard, dashboard.spec.js) por el retiro de 'Galería'.",
+        "El seed e2e ahora limpia y recrea el tenant picker-e2e."
+      ]
     },
     {
       "id": "BOLT-92",

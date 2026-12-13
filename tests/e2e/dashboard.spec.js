@@ -52,8 +52,8 @@ test.describe('dashboard', () => {
     const links = await page.locator('aside nav a.nav-item').evaluateAll((els) =>
       els.map((a) => ({ label: a.textContent.trim(), href: a.getAttribute('href') })));
     const labels = links.map((l) => l.label);
-    // Inicio, Marca, Portada, Secciones, Galería y Mensajes (galería activa en dash-e2e).
-    for (const expected of ['Inicio', 'Marca', 'Portada', 'Secciones', 'Medios', 'Galería', 'Mensajes']) {
+    // Inicio, Marca, Portada, Secciones, Medios y Mensajes (BOLT-91: sin entrada "Galería").
+    for (const expected of ['Inicio', 'Marca', 'Portada', 'Secciones', 'Medios', 'Mensajes']) {
       expect(labels.some((l) => l.startsWith(expected)), `falta ${expected} en ${labels}`).toBe(true);
     }
 

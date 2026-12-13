@@ -20,7 +20,12 @@ def dashboard_menu(request):
             if has_dashboard_permission(user, client, entry.permission):
                 entries.append(entry)
     entries.sort(key=lambda e: e.order)
-    context = {'dash_menu': entries}
+    context = {
+        'dash_menu': entries,
+        # BOLT-91: el selector de medios solo se ofrece con el módulo y permiso de edición.
+        'media_picker': is_enabled(client, 'media')
+        and has_dashboard_permission(user, client, 'edit_content'),
+    }
     if client is not None and any(e.url_name == 'dashboard_contacts' for e in entries):
         # Contador de "Mensajes" del menú: nuevos, sin spam ni correos bloqueados.
         from apps.website.models import ContactSubmission, exclude_blocked
