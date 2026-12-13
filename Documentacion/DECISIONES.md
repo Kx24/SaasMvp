@@ -36,16 +36,14 @@ Origen: análisis UI/UX del 2026-12-13 (la home se siente genérica y de plantil
 
 **Criterio de hecho:** la home no muestra ninguna cifra sin respaldo; un solo "Destacado"; título de "Sobre nosotros" sin repetir el eyebrow; suite en verde y `ruff` limpio.
 
-## 2026-12-13 (modelo de negocio: a decidir)
+## 2026-12-13 (modelo de negocio: decidido)
 
-Detalle y fuentes en [`MODELO_NEGOCIO.md`](MODELO_NEGOCIO.md) §7–§8. Nada de esto está decidido; se listan para convertirlos en decisiones o cards:
+Las 6 preguntas de [`MODELO_NEGOCIO.md`](MODELO_NEGOCIO.md) §8 quedaron decididas por el dueño el 2026-12-13 y pasaron a spec o borrador; el detalle vive allí, no acá:
 
-1. **Mantención: una sola promesa.** Esencial dice "2 meses de garantía" y "Hosting por 1 año"; la home y `MASTER_PLAN` §4.4 dicen "12 meses de mantención". Elegir una y alinear `setup_plans.py`, la home y el contrato.
-2. **Cláusulas de contrato** de mantención (incluido / no incluido / tope de horas) y reubicación (export estático por defecto, piso de precio). Desbloquea destacar la mantención en el hero.
-3. **`renewal_price`:** su `help_text` dice "mensual" y los valores son el 10 % del precio; con renovación anual negociada, decidir si es precio anual de referencia, piso, o se quita.
-4. **Beneficios de los planes sin respaldo** (WhatsApp, Google Analytics, soporte telefónico, email corporativo, SEO avanzado, backup diario con restore sin ensayar) y el subdominio `tunegocio.andesscale.cl` (la plataforma está en `.com`): corregir el texto o implementarlos.
-5. **Cupo de Medios:** sale de `Client.max_images`, no del plan (andesscale: 100 contra 500 de Enterprise). Decidir cuál manda y si se sincroniza al asignar el plan.
-6. **Precios finales** de los planes (hoy con el comentario "Ajustar según tu pricing") y si se publican en la web.
+- Puntos 1, 3, 4 y 5 (mantención de 12 meses en todos los planes, renovación anual en cuotas manuales o pago único, beneficios solo con respaldo y subdominio `.com`, cupos desde el plan con override opcional) → spec [`docs/agente/ronda20/BOLT-88.md`](../docs/agente/ronda20/BOLT-88.md) (`BIZ-02`).
+- Punto 2 (tope de 2 h mensuales no acumulables, export estático con aviso de que el formulario deja de funcionar, piso de 15 UF para migrar el backend) → [`BORRADOR_CLAUSULAS.md`](BORRADOR_CLAUSULAS.md) (`BIZ-03`), con revisión legal obligatoria junto con `LEY-07` antes de publicarlo o subir "12 meses de mantención" al hero.
+- Punto 6 (precios): **no se publican precios en la home**; se mantiene el llamado a cotizar. Los valores de `setup_plans.py` son tarifario base interno hasta validar con los primeros 3–5 clientes reales, después del trimestre de consolidación. → sin card.
+- **Abierto, que salió de la revisión:** `/checkout/<plan>/` es pública y muestra precio y beneficios: decidir si se oculta mientras rija el punto 6. Google Analytics se carga sin banner de consentimiento de cookies: revisar junto con `LEY-00`.
 
 ## 2026-12-12 (dependencias)
 

@@ -1,6 +1,6 @@
 # MODELO DE NEGOCIO — AndesScale
 
-> Foto del modelo **tal como está hoy** (2026-12-13), armada solo con lo que ya existe: decisiones del dueño, `MASTER_PLAN_Y_ARQUITECTURA.md` (§3 y §4), el código (`apps/orders/management/commands/setup_plans.py`, `apps/orders/models.py::Plan`, `apps/tenants/modules.py`) y lo que publica la home de andesscale.com. No agrega estrategia nueva. Cada punto dice si está **decidido**, es **propuesta** o está **abierto**. Lo abierto se resuelve en [`DECISIONES.md`](DECISIONES.md).
+> Foto del modelo **tal como está hoy** (2026-12-13, actualizada con las decisiones del mismo día), armada solo con lo que ya existe: decisiones del dueño, `MASTER_PLAN_Y_ARQUITECTURA.md` (§3 y §4), el código (`apps/orders/management/commands/setup_plans.py`, `apps/orders/models.py::Plan`, `apps/tenants/modules.py`) y lo que publica la home de andesscale.com. No agrega estrategia nueva. Cada punto dice si está **decidido**, es **propuesta** o está **abierto**. Lo abierto se resuelve en [`DECISIONES.md`](DECISIONES.md).
 
 ---
 
@@ -15,7 +15,9 @@
 
 - **Pago único** que cubre creación del sitio + **12 meses de mantención**.
 - **Renovación anual negociada** según el servicio entregado. **No es suscripción mensual** y no hay cobro automático.
-- Si el cliente no renueva: opción de **descarga/reubicación**, cotizada aparte (no incluida en el pago original).
+- **Renovación (decidido 2026-12-13, `BIZ-02`):** dos tarifas anuales por plan, **pago único con descuento** o **2–3 cuotas manuales** (al renovar, a 30 y a 60 días). Un valor negociado con un cliente va en `Client.custom_renewal_fee` (hoy `monthly_fee`). Escala en §3.
+- **Mantención (decidido 2026-12-13, `BIZ-03`):** 12 meses en todos los planes; soporte correctivo + cambios menores, tope de 2 h mensuales no acumulables, con exclusiones. Borrador en [`BORRADOR_CLAUSULAS.md`](BORRADOR_CLAUSULAS.md), pendiente de abogado.
+- Si el cliente no renueva: **export estático** del frontend + descarga de sus medios, sin costo; el formulario deja de funcionar. Migrar el backend o desplegarlo aparte se cotiza como desarrollo a medida, **piso 15 UF** (decidido 2026-12-13).
 - Cobro sugerido por proyecto: 50 % al firmar, 50 % contra entrega (§3.3). — *Propuesta.*
 - Medio de pago: Mercado Pago integrado en el código; el checkout **todavía no está probado en producción** (`PAY-01`, sigue en sandbox local).
 
@@ -31,7 +33,15 @@ Sembrados con `setup_plans` en producción; vinculados a mano a cada tenant (`Cl
 
 - Desde 2026-11-22 **no se venden "páginas"**: un plan = **módulos activables + cuotas de medios y servicios** (`DEUDA-11`, `MOD-00`). — *Decidido.*
 - Video solo como embed de YouTube/Vimeo; límite por **cantidad** de archivos (`MOD-01`). — *Decidido.*
-- Los precios llevan el comentario `# Ajustar según tu pricing` en `setup_plans.py`: **no hay precio final validado con el mercado**. — *Abierto.*
+- Los precios llevan el comentario `# Ajustar según tu pricing` en `setup_plans.py`: **no hay precio final validado con el mercado**. — **Decidido 2026-12-13:** son **tarifario base interno**; no se publican en la home (se mantiene el llamado a cotizar) hasta validar con los primeros 3–5 clientes reales, después del trimestre.
+- **Escala de renovación decidida (2026-12-13), entra con `BIZ-02` (`BOLT-88`):**
+
+  | Plan | Precio inicial | Renovación en cuotas (CLP/año) | Renovación pago único (CLP/año) |
+  |---|---|---|---|
+  | Esencial (sin dominio .cl) | 150.000 | 96.000 (ej. 3 × 32.000) | 80.000 |
+  | Pro (con dominio .cl) | 250.000 | 120.000 (ej. 3 × 40.000) | 100.000 |
+  | Enterprise (con dominio .cl) | 450.000 | 180.000 (ej. 3 × 60.000) | 150.000 |
+- **Cupos (decidido 2026-12-13):** manda `Plan.max_images`/`max_services`; los de `Client` pasan a override opcional (vacío = el del plan), calculado en lectura y sin sincronizar.
 - Tenants en producción: `andesscale` (Enterprise, sitio propio), `servelec` (Pro), `ranchocachimba` (Pro, trabajo en pausa).
 
 ## 4. Ofertas de entrada propuestas (`MASTER_PLAN` §3.5) — *propuesta, no lanzada*
@@ -61,7 +71,9 @@ El costo es casi fijo y se reparte entre clientes: la ventaja de margen frente a
 - Sin cifras inventadas: se quitaron "2.4k usuarios / +32 % / 99.9 % uptime" (`d09ec20`) y "< 24 h de respuesta" (`9995860`), porque no tienen respaldo.
 - Principio vigente: **la home no publica ninguna cifra ni promesa sin respaldo en el plan o en un contrato** (`DECISIONES.md`).
 
-## 7. Inconsistencias detectadas (sin resolver)
+## 7. Inconsistencias detectadas
+
+> **2026-12-13:** 1–7 quedaron decididas. 1–5 se corrigen con `BIZ-02` ([`BOLT-88`](../docs/agente/ronda20/BOLT-88.md)); 6–7, con el borrador de `BIZ-03` (abogado). La 8 sigue abierta (corrección postergada por el dueño).
 
 1. **Garantía vs. mantención:** la lista de beneficios del Plan Esencial dice "2 meses de garantía" y "Hosting por 1 año", mientras la home y §4.4 dicen "12 meses de mantención incluida".
 2. **`renewal_price` dice "mensual":** el `help_text` es "Precio mensual de renovación (futuro)" y los valores son el 10 % del precio. Con el modelo vigente (renovación anual negociada) no está decidido si es un precio anual de referencia, un piso, o sobra.
@@ -74,12 +86,11 @@ El costo es casi fijo y se reparte entre clientes: la ventaja de margen frente a
 
 ## 8. Abierto (para decidir)
 
-- Precio final de cada plan y qué significa `renewal_price`.
-- Cláusulas de contrato: alcance de la mantención (incluido / no incluido / tope de horas) y de la reubicación, con piso de precio.
-- Unificar la promesa de mantención (12 meses) en planes, home y contrato.
-- Si los planes se muestran con precio en la web y si el checkout de Mercado Pago se activa en producción.
+- Si `/checkout/<plan>/` se oculta mientras no se publiquen precios (hoy es pública y muestra precio y beneficios).
+- Google Analytics sin banner de consentimiento de cookies (junto con `LEY-00`).
+- Si el checkout de Mercado Pago se activa en producción (`PAY-01`).
 - Cuál de las ofertas de entrada (§4) se valida primero, cuando termine el trimestre sin captación.
-- Corregir los beneficios de `setup_plans.py` que no tienen respaldo, o implementarlos.
+- Plazo de respuesta de la mantención (el borrador de `BIZ-03` no fija ninguno).
 
 ---
 
