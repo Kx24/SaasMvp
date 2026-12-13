@@ -41,6 +41,19 @@ from apps.tenants.managers import TenantAwareManager
 # SECTION MODEL
 # =============================================================================
 
+def _pool_or_field(media, field):
+    """Valor a pasar a get_cloudinary_url: la imagen del asset del pool si es
+    una imagen activa; si no, el campo viejo (o None)."""
+    if (
+        media is not None
+        and media.is_active
+        and media.kind == MediaAsset.KIND_IMAGE
+        and media.image
+    ):
+        return media.image
+    return field or None
+
+
 class Section(models.Model):
     """
     Secciones de contenido editables del sitio.
@@ -152,26 +165,33 @@ class Section(models.Model):
             self.order = (max_order or 0) + 10
         super().save(*args, **kwargs)
 
+    def has_image(self):
+        return bool(_pool_or_field(self.image_media, self.image))
+
+    def has_background_image(self):
+        return bool(_pool_or_field(self.background_media, self.background_image))
+
     def get_image_url(self, preset='hero'):
         """
-        Retorna URL de imagen con transformaciones aplicadas.
-
-        Args:
-            preset: Nombre del preset ('hero', 'thumbnail', 'about', 'og_image', etc.)
-
-        Returns:
-            URL de Cloudinary transformada o placeholder
+        URL de la imagen con preset: primero el pool (image_media), luego el
+        campo viejo, y si no hay ninguno, un placeholder.
         """
-        if not self.image:
+        source = _pool_or_field(self.image_media, self.image)
+        if not source:
             return '/static/img/placeholder-section.jpg'
         from apps.core.cloudinary_utils import get_cloudinary_url
-        return get_cloudinary_url(self.image, preset)
-    
+        return get_cloudinary_url(source, preset)
+
+    def get_about_image_url(self):
+        """Atajo para templates (no pueden pasar argumentos): preset 'about'."""
+        return self.get_image_url('about')
+
     def get_background_image_url(self, preset='hero'):
-        if not self.background_image:
+        source = _pool_or_field(self.background_media, self.background_image)
+        if not source:
             return None
         from apps.core.cloudinary_utils import get_cloudinary_url
-        return get_cloudinary_url(self.background_image, preset)
+        return get_cloudinary_url(source, preset)
 
 
 # =============================================================================
@@ -290,16 +310,20 @@ class Service(models.Model):
 
         super().save(*args, **kwargs)
 
+    def has_image(self):
+        return bool(_pool_or_field(self.image_media, self.image))
+
     def get_image_url(self, preset='service_card'):
         """
-        Retorna URL de imagen con transformaciones aplicadas.
+        URL de la imagen con preset: pool (image_media) → campo viejo → placeholder.
 
         Presets recomendados: 'service_card', 'service_detail', 'thumbnail'
         """
-        if not self.image:
+        source = _pool_or_field(self.image_media, self.image)
+        if not source:
             return '/static/img/placeholder-service.jpg'
         from apps.core.cloudinary_utils import get_cloudinary_url
-        return get_cloudinary_url(self.image, preset)
+        return get_cloudinary_url(source, preset)
 
 
 # =============================================================================

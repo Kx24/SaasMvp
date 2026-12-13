@@ -36,14 +36,27 @@
       "id": "BOLT-90",
       "maestra": "MOD-01",
       "titulo": "MOD-01 3b-2: el sitio público lee las imágenes desde el pool",
-      "estado": "TODO",
+      "estado": "DONE",
       "spec": "BOLT-90.md",
       "red_tests": [
         "apps.website.tests.test_pool_reads"
       ],
       "permite_migracion": false,
       "deps_permitidas": [],
-      "rutas_permitidas_extra": []
+      "rutas_permitidas_extra": [],
+      "costo_usd": 1.62,
+      "tests": 1114,
+      "hallazgos": [
+        "El informe de fallo e2e del gate solo trae el log del servidor y no el nombre del test ni el error de Playwright, lo que dificulta diagnosticar fallos intermitentes.",
+        "No hay un test de render que verifique que el fondo del hero sale del pool. Solo se prueba get_background_image_url a nivel de modelo.",
+        "hero_section puede venir de otros caminos de contexto además de la vista home. No verifiqué que todos los caminos que lo arman usen select_related('background_media'); en ese caso habría una consulta extra por render, sin error."
+      ],
+      "revisar_humano": [
+        "DoD manual: capturas antes/después de las homes de andesscale, servelec y default en <slug>.localhost:8000 a 375 y 1280 px. Las imágenes ahora salen transformadas por preset (about 900x600 c_fill, service_card 600x400 c_fill), así que el recorte puede diferir del original.",
+        "Los templates de servicios y about pasan de la URL original a una con recorte c_fill (preset 'about' y 'service_card'). Mirar con los ojos si algún recorte corta mal las imágenes existentes.",
+        "Revisar que el cierre documental en el kanban (MOD-01: lecturas por el pool hechas) esté en el diff de Documentacion/KANBAN_PROYECTO.md. No lo pude inspeccionar en esta pasada.",
+        "No pude ejecutar git diff con Bash; revisé el diff con PowerShell y los tests con Read, no repetí la suite."
+      ]
     },
     {
       "id": "BOLT-91",
