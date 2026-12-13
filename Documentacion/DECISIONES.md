@@ -11,6 +11,10 @@
 5. **Este archivo.** `DECISIONES.md` existe para dejar decisiones del día y convertirlas en specs. La carpeta se sincroniza con Drive para escritorio.
 6. **Siguiente tanda.** `MOD-01` 3b + `DASH-01`. Quedan para después `DASH-07`, `COMP-05`, `BIZ-02`.
 
+## 2026-12-13 (hallazgo tras el deploy de la ronda 19)
+
+- **Medios: decir dónde se usa una imagen.** Al intentar borrar una imagen, el aviso "Está en uso en tu sitio. Quítalo primero de la sección o el servicio donde se usa" no dice cuál sección o servicio la retiene. Tras `0028`, las 10 imágenes que los sitios ya usaban quedaron en el pool, cada una referenciada por una fila, y se confunden con imágenes de prueba sin uso. Mostrar "Usada en: Sección X / Servicio Y" en el aviso y en la ficha del asset. → parte del spec de `MOD-01` 3b (junto con el borrado unificado, decisión ④). Pendiente: confirmar con el dueño qué imagen intentaba borrar (si es de las 10 o un asset sin referencias, que sí sería bug).
+
 ## 2026-12-12 (dependencias)
 
 - **Django 5.2.20** (`6ed00f6`): corrige 7 CVE de 5.2.19. Va en el deploy de la ronda 19.
