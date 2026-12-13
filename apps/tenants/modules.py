@@ -181,12 +181,19 @@ def limit_for(client, key):
     """Tope efectivo del módulo ``key`` para ``client``; ``None`` = sin límite.
 
     Galería: el menor entre ``ClientSettings.gallery_images_limit`` y
-    ``Client.max_images``. Un valor <= 0 significa "sin cupo".
+    el cupo efectivo de imágenes (override del cliente o plan). Un valor <= 0
+    significa "sin cupo".
     """
     module = get_module(key)
     if module.limit_field is None:
         return None
-    limits = [getattr(client, module.limit_field, None)]
+    if module.limit_field == 'max_images':
+        base = client.effective_max_images()
+    elif module.limit_field == 'max_services':
+        base = client.effective_max_services()
+    else:
+        base = getattr(client, module.limit_field, None)
+    limits = [base]
     if key == 'gallery':
         settings = getattr(client, 'settings', None)
         limits.append(getattr(settings, 'gallery_images_limit', None))

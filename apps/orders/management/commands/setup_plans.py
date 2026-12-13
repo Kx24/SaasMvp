@@ -25,22 +25,26 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         force = options['force']
         
+        # Tarifario base interno (2026-12-13): no se publica hasta validar con los primeros clientes.
         plans_data = [
             {
                 'name': 'Plan Esencial',
                 'slug': 'essential',
-                'price': 150000,  # Ajustar según tu pricing
-                'renewal_price': 15000,
+                'price': 150000,
+                'renewal_price_installments': 96000,
+                'renewal_price_upfront': 80000,
                 'tagline': 'Ideal para comenzar',
                 'description': 'Todo lo que necesitas para tener presencia web profesional.',
                 'features': [
-                    'Sitio web profesional',
-                    'Hosting por 1 año',
-                    'Subdominio incluido (tunegocio.andesscale.cl)',
-                    'Formulario de contacto',
+                    'Sitio web profesional autoadministrable',
                     'Diseño responsive',
+                    'Subdominio gratuito (tunegocio.andesscale.com)',
+                    'Logo y colores de tu marca',
+                    'Formulario de contacto con consentimiento informado y respaldo de mensajes',
+                    'Enlace directo a WhatsApp',
+                    'SEO base (metadatos y datos estructurados)',
+                    '12 meses de hosting y mantención incluidos',
                     'Soporte por email',
-                    '2 meses de garantía',
                 ],
                 'available_themes': ['themes/default'],
                 'max_services': 10,
@@ -57,19 +61,16 @@ class Command(BaseCommand):
             {
                 'name': 'Plan Pro',
                 'slug': 'pro',
-                'price': 250000,  # Ajustar según tu pricing
-                'renewal_price': 25000,
+                'price': 250000,
+                'renewal_price_installments': 120000,
+                'renewal_price_upfront': 100000,
                 'tagline': 'Para negocios en crecimiento',
                 'description': 'Más personalización y funcionalidades para destacar.',
                 'features': [
                     'Todo lo del Plan Esencial',
-                    'Dominio propio (.cl incluido primer año)',
-                    'Selección de temas premium',
-                    'Logo personalizado',
-                    'Integración WhatsApp',
-                    'Google Analytics',
-                    'Soporte prioritario',
-                    'Capacitación incluida',
+                    'Dominio propio .cl incluido el primer año',
+                    'Conexión a Google Analytics (la configuramos nosotros)',
+                    'Hasta 20 servicios y 100 imágenes',
                 ],
                 'available_themes': ['themes/default', 'themes/servelec'],
                 'max_services': 20,
@@ -86,20 +87,14 @@ class Command(BaseCommand):
             {
                 'name': 'Plan Enterprise',
                 'slug': 'enterprise',
-                'price': 450000,  # Ajustar según tu pricing
-                'renewal_price': 45000,
+                'price': 450000,
+                'renewal_price_installments': 180000,
+                'renewal_price_upfront': 150000,
                 'tagline': 'Solución completa a medida',
                 'description': 'Diseño personalizado y soporte dedicado para tu empresa.',
                 'features': [
                     'Todo lo del Plan Pro',
-                    'Diseño 100% personalizado',
-                    'Sin marca Andesscale',
-                    'Múltiples dominios',
-                    'Integración email corporativo',
-                    'SEO avanzado',
-                    'Soporte telefónico',
-                    'Actualizaciones prioritarias',
-                    'Backup diario',
+                    'Hasta 100 servicios y 500 imágenes',
                 ],
                 'available_themes': ['themes/default', 'themes/servelec'],
                 'max_services': 100,
@@ -149,4 +144,8 @@ class Command(BaseCommand):
         self.stdout.write('Planes disponibles:')
         for plan in Plan.objects.filter(is_active=True).order_by('display_order'):
             featured = ' ⭐' if plan.is_featured else ''
-            self.stdout.write(f'  - {plan.name}: ${plan.price:,.0f} CLP{featured}')
+            self.stdout.write(
+                f'  - {plan.name}: ${plan.price:,.0f} CLP'
+                f' | renovación cuotas ${plan.renewal_price_installments:,.0f}'
+                f' | pago único ${plan.renewal_price_upfront:,.0f}{featured}'
+            )

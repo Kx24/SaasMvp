@@ -25,16 +25,16 @@
 
 Sembrados con `setup_plans` en producción; vinculados a mano a cada tenant (`Client.plan`, FK desde `BIZ-04`).
 
-| Plan | Precio (CLP, pago único) | `renewal_price` | Servicios | Imágenes | Almacenamiento | Temas | Extras (campos) |
+| Plan | Precio (CLP, pago único) | Renovación cuotas / pago único (CLP/año) | Servicios | Imágenes | Almacenamiento | Temas | Extras (campos) |
 |---|---|---|---|---|---|---|---|
-| Esencial (`essential`) | 150.000 | 15.000 | 10 | 30 | 50 MB | default | — |
-| Pro (`pro`) | 250.000 | 25.000 | 20 | 100 | 200 MB | default, servelec | dominio propio, analytics, soporte prioritario |
-| Enterprise (`enterprise`) | 450.000 | 45.000 | 100 | 500 | 1000 MB | default, servelec | lo de Pro + white-label |
+| Esencial (`essential`) | 150.000 | 96.000 / 80.000 | 10 | 30 | 50 MB | default | — |
+| Pro (`pro`) | 250.000 | 120.000 / 100.000 | 20 | 100 | 200 MB | default, servelec | dominio propio, analytics, soporte prioritario |
+| Enterprise (`enterprise`) | 450.000 | 180.000 / 150.000 | 100 | 500 | 1000 MB | default, servelec | lo de Pro + white-label |
 
 - Desde 2026-11-22 **no se venden "páginas"**: un plan = **módulos activables + cuotas de medios y servicios** (`DEUDA-11`, `MOD-00`). — *Decidido.*
 - Video solo como embed de YouTube/Vimeo; límite por **cantidad** de archivos (`MOD-01`). — *Decidido.*
 - Los precios llevan el comentario `# Ajustar según tu pricing` en `setup_plans.py`: **no hay precio final validado con el mercado**. — **Decidido 2026-12-13:** son **tarifario base interno**; no se publican en la home (se mantiene el llamado a cotizar) hasta validar con los primeros 3–5 clientes reales, después del trimestre.
-- **Escala de renovación decidida (2026-12-13), entra con `BIZ-02` (`BOLT-88`):**
+- **Escala de renovación decidida (2026-12-13), implementada con `BIZ-02` (`BOLT-88`):**
 
   | Plan | Precio inicial | Renovación en cuotas (CLP/año) | Renovación pago único (CLP/año) |
   |---|---|---|---|
@@ -73,7 +73,7 @@ El costo es casi fijo y se reparte entre clientes: la ventaja de margen frente a
 
 ## 7. Inconsistencias detectadas
 
-> **2026-12-13:** 1–7 quedaron decididas. 1–5 se corrigen con `BIZ-02` ([`BOLT-88`](../docs/agente/ronda20/BOLT-88.md)); 6–7, con el borrador de `BIZ-03` (abogado). La 8 sigue abierta (corrección postergada por el dueño).
+> **2026-12-13:** 1–7 quedaron decididas. 1–5 **cerradas** con `BIZ-02` ([`BOLT-88`](../docs/agente/ronda20/BOLT-88.md), falta desplegar: `setup_plans --force`); 6–7, con el borrador de `BIZ-03` (abogado). La 8 sigue abierta (corrección postergada por el dueño).
 
 1. **Garantía vs. mantención:** la lista de beneficios del Plan Esencial dice "2 meses de garantía" y "Hosting por 1 año", mientras la home y §4.4 dicen "12 meses de mantención incluida".
 2. **`renewal_price` dice "mensual":** el `help_text` es "Precio mensual de renovación (futuro)" y los valores son el 10 % del precio. Con el modelo vigente (renovación anual negociada) no está decidido si es un precio anual de referencia, un piso, o sobra.

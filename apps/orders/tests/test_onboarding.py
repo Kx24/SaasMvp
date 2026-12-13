@@ -44,3 +44,27 @@ class OnboardingViewGetTestCase(TestCase):
         self.assertEqual(response.status_code, 200)
         self.order.refresh_from_db()
         self.assertEqual(self.order.status, 'onboarding')
+
+
+class OnboardingQuotaFromPlanTestCase(TestCase):
+    """BIZ-02: el cupo viene del plan; el Client no copia max_*."""
+
+    def test_client_created_has_no_quota_override_and_uses_plan(self):
+        from apps.orders.views_onboarding import process_onboarding
+
+        plan = Plan.objects.create(
+            name='Plan Q', slug='plan-q', price=10000,
+            max_images=77, max_services=11,
+        )
+        order = Order.objects.create(
+            plan=plan, email='q@test.com', amount=10000, status='paid',
+        )
+        client, _user = process_onboarding(order, {
+            'company_name': 'Q SA', 'slug': 'q-sa', 'template': 'default',
+        })
+
+        client.refresh_from_db()
+        self.assertIsNone(client.max_images)
+        self.assertIsNone(client.max_services)
+        self.assertEqual(client.effective_max_images(), 77)
+        self.assertEqual(client.effective_max_services(), 11)
