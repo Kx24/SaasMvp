@@ -21,8 +21,7 @@ from apps.accounts.decorators import tenant_permission_required
 from apps.core.cloudinary_utils import (
     delete_from_cloudinary,
     get_cloudinary_folder,
-    media_asset_in_use,
-    public_id_in_use,
+    media_usages_map,
 )
 from apps.core.rate_limit import RateLimiter
 from apps.core.tenant_objects import tenant_object_or_404
@@ -34,7 +33,7 @@ from apps.tenants.modules import (
     usage_for,
 )
 
-from ..media import parse_video_url
+from ..media import MediaAssetInUse, delete_media_asset, parse_video_url
 from ..models import MediaAsset
 
 logger = logging.getLogger(__name__)
@@ -199,7 +198,11 @@ def dashboard_media(request):
     client = request.client
     used = usage_for(client, 'media')
     limit = limit_for(client, 'media')
-    assets = MediaAsset.objects.filter(client=client, is_active=True).order_by('-created_at')
+    assets = list(
+        MediaAsset.objects.filter(client=client, is_active=True).order_by('-created_at'))
+    usages = media_usages_map(client, [a.pk for a in assets])
+    for asset in assets:
+        asset.usages = usages[asset.pk]
     return render(request, 'dashboard/media.html', {
         'media_assets': assets,
         'media_used': used,
@@ -217,26 +220,18 @@ def dashboard_media(request):
 @module_required('media')
 def media_delete(request, asset_id):
     asset = tenant_object_or_404(request, MediaAsset, id=asset_id)
-    if media_asset_in_use(asset):
+    try:
+        delete_media_asset(asset)
+    except MediaAssetInUse as exc:
         messages.error(
             request,
-            'Está en uso en tu sitio. Quítalo primero de la sección o el servicio '
-            'donde se usa.',
+            f"No se puede borrar: se usa en {' · '.join(exc.usages)}. "
+            'Quítala primero desde ahí.',
         )
         return redirect('dashboard_media')
-    if (
-        asset.kind == MediaAsset.KIND_IMAGE and asset.image
-        and not public_id_in_use(str(asset.image), exclude=(MediaAsset, asset.pk))
-    ):
-        try:
-            # Un "not found" de Cloudinary no lanza: el archivo ya no existe.
-            delete_from_cloudinary(str(asset.image))
-        except Exception:
-            logger.exception('No se pudo borrar %s de Cloudinary', asset.image)
-            messages.error(request, 'No pudimos borrar el archivo. Inténtalo de nuevo.')
-            return redirect('dashboard_media')
-    # La vista ya se encargó de Cloudinary: la señal no debe repetirlo.
-    asset._cloudinary_cleaned = True
-    asset.delete()
+    except Exception:
+        logger.exception('No se pudo borrar %s de Cloudinary', asset.image)
+        messages.error(request, 'No pudimos borrar el archivo. Inténtalo de nuevo.')
+        return redirect('dashboard_media')
     messages.success(request, 'Medio borrado.')
     return redirect('dashboard_media')

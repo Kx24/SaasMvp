@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from apps.accounts.decorators import tenant_permission_required
 from apps.accounts.permissions import has_dashboard_permission
+from apps.core.cloudinary_utils import release_cloudinary_file
 from apps.core.template_resolver import render_tenant_template
 from apps.tenants.fonts import FONT_CHOICES
 from apps.tenants.forms import BrandingForm
@@ -151,11 +152,8 @@ def dashboard_portada(request):
             if 'background_image' in request.FILES:
                 try:
                     import cloudinary.uploader
-                    if hero_section.background_image:
-                        try:
-                            cloudinary.uploader.destroy(str(hero_section.background_image))
-                        except Exception:
-                            pass
+                    old_background = (
+                        str(hero_section.background_image) if hero_section.background_image else '')
                     result = cloudinary.uploader.upload(
                         request.FILES['background_image'],
                         folder=f"{client.slug}/sections",
@@ -166,7 +164,10 @@ def dashboard_portada(request):
                         }],
                     )
                     hero_section.background_image = result['public_id']
-                    hero_section.save(update_fields=['background_image'])
+                    hero_section.background_media = None
+                    hero_section.save(update_fields=['background_image', 'background_media'])
+                    # Después de guardar: si un medio de Medios usa el archivo, se conserva.
+                    release_cloudinary_file(old_background, exclude=(Section, hero_section.pk))
                 except Exception as e:
                     logger.error(f"[Portada] Error subiendo background: {e}")
                     messages.error(request, 'Error al subir la imagen de fondo.')

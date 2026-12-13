@@ -6,7 +6,7 @@
       "id": "BOLT-89",
       "maestra": "MOD-01",
       "titulo": "MOD-01 3b-1: borrado seguro en un solo camino y \"Usada en…\"",
-      "estado": "TODO",
+      "estado": "DONE",
       "spec": "BOLT-89.md",
       "red_tests": [
         "apps.core.tests.test_cloudinary_release",
@@ -15,7 +15,22 @@
       ],
       "permite_migracion": false,
       "deps_permitidas": [],
-      "rutas_permitidas_extra": []
+      "rutas_permitidas_extra": [],
+      "costo_usd": 1.25,
+      "tests": 1103,
+      "hallazgos": [
+        "Al borrar un Client por cascada ya no se limpian en Cloudinary los archivos de sus MediaAsset, porque la señal dejó de cubrir MediaAsset. El spec lo pedía; falta decidir si se necesita una limpieza al dar de baja un tenant.",
+        "canonical_public_id quita todo lo que parezca extensión final. Un public_id con punto en el último segmento, sin extensión real, se normalizaría mal; es un caso improbable.",
+        "clear_image en Sección y Servicio solo actúa si el campo viejo `image` tiene valor. Si la imagen viene solo de `image_media`, no hay forma de quitarla desde ahí; es de la 3b siguiente."
+      ],
+      "revisar_humano": [
+        "Probar a mano contra Cloudinary real, después de desplegar: quitar la imagen de una Sección con un asset que comparte el archivo. La sección queda sin imagen y el asset sigue en Medios con su miniatura. Es la fila del contrato visual que no tiene e2e.",
+        "Revisar visualmente la franja \"Usada en: …\" (absolute inset-x-0 bottom-0, bg-white/90) sobre la miniatura en celular, por si tapa el badge o el botón de borrar.",
+        "Texto nuevo visible al cliente: \"No se puede borrar: se usa en … Quítala primero desde ahí.\".",
+        "Decisión del dev: release_cloudinary_file tiene un parámetro extra raise_on_error. delete_media_asset lo usa para conservar la fila si Cloudinary falla, como hacía antes media_delete.",
+        "Decisión del dev: un GalleryItem de una sección hero se etiqueta \"Portada\"; los demás, \"Galería\".",
+        "No se ejecutó gatekeeper con el informe del dev, pero el gate del orquestador sí pasó (strict, rojo confirmado y e2e). Avisar al dueño de no usar \"Quitar imagen\" en producción hasta desplegar."
+      ]
     },
     {
       "id": "BOLT-90",

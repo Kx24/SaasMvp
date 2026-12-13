@@ -192,6 +192,9 @@ class Command(BaseCommand):
             if not MediaAsset.objects.filter(client=client, image=public_id).exists():
                 MediaAsset.objects.create(
                     client=client, kind=MediaAsset.KIND_IMAGE, image=public_id, format='jpg')
+        # La primera foto la usa la sección "Quiénes somos" (ficha "Usada en…").
+        first = MediaAsset.objects.get(client=client, image=MEDIA_SEED_IMAGES[0])
+        Section.objects.filter(client=client, section_type='about').update(image_media=first)
         MediaAsset.objects.get_or_create(
             client=client, kind=MediaAsset.KIND_EMBED, provider='youtube',
             video_id=MEDIA_SEED_YOUTUBE_ID)

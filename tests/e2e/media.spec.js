@@ -48,6 +48,42 @@ test.describe('medios', () => {
     await expect(page.locator('#media-uploader')).toHaveCount(0);
   });
 
+  // ---------- MOD-01 3b-1: "Usada en…" (seed: la primera foto la usa "Quiénes somos") ----------
+  test('medios: ficha sin uso no muestra "Usada en"', async ({ page }) => {
+    await login(page, DASH, OWNER);
+    const tiles = page.locator('main ul > li');
+    const free = tiles.filter({ hasNotText: 'Usada en' });
+    await expect(free).toHaveCount(2); // foto sin uso + video
+    await expect(page.getByText('Usada en:')).toHaveCount(1);
+  });
+
+  test('medios: ficha en uso dice dónde se usa', async ({ page }) => {
+    await login(page, DASH, OWNER);
+    const line = page.getByText('Usada en: Sección «Quiénes somos»');
+    await expect(line).toBeVisible();
+    await expect(line).toHaveAttribute('title', 'Usada en: Sección «Quiénes somos»');
+    for (const size of [{ width: 375, height: 800 }, { width: 1280, height: 800 }]) {
+      await page.setViewportSize(size);
+      await expect(line).toBeVisible();
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+      expect(overflow, `scroll horizontal a ${size.width}px`).toBe(false);
+    }
+  });
+
+  test('medios: borrar un medio en uso explica dónde se usa', async ({ page }) => {
+    await login(page, DASH, OWNER);
+    const tiles = page.locator('main ul > li');
+    const before = await tiles.count();
+    const used = tiles.filter({ hasText: 'Usada en' });
+    page.on('dialog', (d) => d.accept());
+    await used.getByRole('button', { name: /Borrar/ }).click({ force: true });
+    await expect(page.getByText(
+      'No se puede borrar: se usa en Sección «Quiénes somos». Quítala primero desde ahí.'))
+      .toBeVisible();
+    await expect(tiles).toHaveCount(before);
+  });
+
   test('borrar un medio pide confirmación y lo quita', async ({ page }) => {
     await login(page, DASH, OWNER);
     const tiles = page.locator('main ul > li');

@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.shortcuts import redirect
 
 from apps.accounts.decorators import tenant_permission_required
+from apps.core.cloudinary_utils import release_cloudinary_file
 from apps.core.template_resolver import render_tenant_template
 from apps.core.tenant_objects import tenant_object_or_404
 from apps.tenants.modules import limit_for
@@ -54,15 +55,14 @@ def edit_section_dashboard(request, section_id):
         form = SectionForm(request.POST, instance=section)
         if form.is_valid():
             section = form.save(commit=False)
+            old_image = str(section.image) if section.image else ''
+            release_old = False
 
             # --- Eliminar imagen ---
             if request.POST.get('clear_image') and section.image:
-                try:
-                    import cloudinary.uploader
-                    cloudinary.uploader.destroy(str(section.image))
-                except Exception as e:
-                    logger.warning(f"[Section] No se pudo eliminar imagen de Cloudinary: {e}")
                 section.image = None
+                section.image_media = None
+                release_old = True
 
             # --- Subir nueva imagen ---
             elif 'image' in request.FILES and _image_upload_ok(request, request.FILES['image']):
@@ -76,11 +76,16 @@ def edit_section_dashboard(request, section_id):
                         resource_type="image"
                     )
                     section.image = result['public_id']
+                    section.image_media = None
+                    release_old = bool(old_image)
                 except Exception as e:
                     logger.error(f"[Section] Error subiendo imagen a Cloudinary: {e}")
                     messages.error(request, 'Error al subir la imagen. Los demás cambios sí fueron guardados.')
 
             section.save()
+            if release_old:
+                # Después de guardar: si un medio de Medios usa el archivo, se conserva.
+                release_cloudinary_file(old_image, exclude=(Section, section.pk))
             messages.success(
                 request,
                 f'Sección "{section.get_section_type_display()}" actualizada correctamente'

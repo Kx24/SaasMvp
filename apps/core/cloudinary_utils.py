@@ -649,15 +649,31 @@ _CLOUDINARY_FIELDS = (
 )
 
 
+_PREFIX_RE = re.compile(r'^(image/(upload|private|authenticated)/)?(v[0-9]+/)?')
+_EXT_RE = re.compile(r'\.[^./]+$')
+
+
+def canonical_public_id(value) -> str:
+    """Forma única de un public_id guardado: sin ``image/upload/``, ``v123/`` ni extensión.
+
+    Los campos guardan ``<public_id>`` o ``image/upload/v123/<public_id>.jpg``;
+    se normaliza al comparar, no en los datos.
+    """
+    value = str(value or '').strip()
+    value = _PREFIX_RE.sub('', value, count=1)
+    return _EXT_RE.sub('', value)
+
+
 def public_id_in_use(public_id, exclude=None) -> bool:
     """True si alguna fila (de cualquier tenant) guarda ``public_id``.
 
     ``exclude=(modelo, pk)`` ignora esa fila. Regla única de borrado: una
     imagen de Cloudinary solo se destruye si esta función devuelve False.
+    Una consulta por campo de ``_CLOUDINARY_FIELDS``, como máximo.
     """
     from django.apps import apps
 
-    public_id = str(public_id or '')
+    public_id = canonical_public_id(public_id)
     if not public_id:
         return False
     # El valor crudo puede ser el public_id solo o 'image/upload/v123/<public_id>.jpg'.
@@ -675,16 +691,70 @@ def public_id_in_use(public_id, exclude=None) -> bool:
     return False
 
 
-def media_asset_in_use(asset) -> bool:
-    """True si alguna Section, Service o GalleryItem referencia al ``MediaAsset``."""
+def release_cloudinary_file(public_id, exclude=None, resource_type='image',
+                            raise_on_error=False) -> bool:
+    """Destruye el archivo en Cloudinary solo si ninguna fila lo usa (único camino).
+
+    ``exclude=(modelo, pk)`` ignora la fila que lo está soltando. Devuelve True si
+    llamó a Cloudinary; False si otra fila lo usa o si Cloudinary falló (se
+    registra y no se lanza, salvo ``raise_on_error=True``).
+    """
+    public_id = str(public_id or '')
+    if not public_id or public_id_in_use(public_id, exclude=exclude):
+        return False
+    try:
+        delete_from_cloudinary(public_id, resource_type=resource_type)
+    except Exception:
+        if raise_on_error:
+            raise
+        logger.exception('No se pudo borrar %s de Cloudinary', public_id)
+        return False
+    return True
+
+
+def media_usages_map(client, asset_ids) -> dict:
+    """``{asset_id: [etiqueta, ...]}`` de dónde se usa cada medio del ``client``.
+
+    Cuatro consultas para cualquier cantidad de medios; solo filas del tenant.
+    """
+    from django.db.models import Q
+
     from apps.website.models import GalleryItem, Section, Service
 
-    return (
-        Section.objects.filter(image_media=asset).exists()
-        or Section.objects.filter(background_media=asset).exists()
-        or Service.objects.filter(image_media=asset).exists()
-        or GalleryItem.objects.filter(media=asset).exists()
-    )
+    usages = {pk: [] for pk in asset_ids}
+    if not usages:
+        return usages
+
+    def add(pk, label):
+        if label not in usages[pk]:
+            usages[pk].append(label)
+
+    def section_name(section):
+        return section.title or section.get_section_type_display()
+
+    for section in Section.objects.filter(client=client).filter(
+            Q(image_media__in=usages) | Q(background_media__in=usages)).order_by('order', 'pk'):
+        if section.image_media_id in usages:
+            add(section.image_media_id, f'Sección «{section_name(section)}»')
+        if section.background_media_id in usages:
+            add(section.background_media_id, f'Fondo de «{section_name(section)}»')
+    for service in Service.objects.filter(client=client, image_media__in=usages).order_by('order', 'pk'):
+        add(service.image_media_id, f'Servicio «{service.name}»')
+    for item in GalleryItem.objects.filter(client=client, media__in=usages).select_related(
+            'section').order_by('order', 'pk'):
+        hero = item.section_id and item.section.section_type == 'hero'
+        add(item.media_id, 'Portada' if hero else 'Galería')
+    return usages
+
+
+def media_asset_usages(asset) -> list:
+    """Etiquetas de los lugares del sitio (del mismo tenant) que usan el ``MediaAsset``."""
+    return media_usages_map(asset.client, [asset.pk])[asset.pk]
+
+
+def media_asset_in_use(asset) -> bool:
+    """True si alguna Section, Service o GalleryItem referencia al ``MediaAsset``."""
+    return bool(media_asset_usages(asset))
 
 
 # =============================================================================
