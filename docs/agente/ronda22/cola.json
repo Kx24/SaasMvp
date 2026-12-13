@@ -1,0 +1,34 @@
+{
+  "ronda": 22,
+  "rama": "agent/ronda22",
+  "cards": [
+    {
+      "id": "BOLT-93",
+      "maestra": "DASH-01",
+      "titulo": "DASH-01: navegación por tareas (Inicio · Publicar · Mensajes · Mi sitio · Ajustes)",
+      "estado": "TODO",
+      "spec": "BOLT-93.md",
+      "red_tests": [
+        "apps.accounts.tests_dashboard_menu_groups",
+        "apps.website.tests.test_dashboard_next_steps"
+      ],
+      "permite_migracion": false,
+      "deps_permitidas": [],
+      "rutas_permitidas_extra": []
+    },
+    {
+      "id": "BOLT-94",
+      "maestra": "DASH-10",
+      "titulo": "DASH-10: pulido responsive y a11y del dashboard",
+      "estado": "TODO",
+      "spec": "BOLT-94.md",
+      "red_tests": [
+        "apps.core.tests.test_permissions_policy",
+        "apps.website.tests.test_dashboard_index_badge"
+      ],
+      "permite_migracion": false,
+      "deps_permitidas": [],
+      "rutas_permitidas_extra": []
+    }
+  ]
+}

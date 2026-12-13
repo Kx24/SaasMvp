@@ -1,0 +1,60 @@
+{
+  "ronda": 21,
+  "rama": "agent/ronda21",
+  "cards": [
+    {
+      "id": "BOLT-89",
+      "maestra": "MOD-01",
+      "titulo": "MOD-01 3b-1: borrado seguro en un solo camino y \"Usada en…\"",
+      "estado": "TODO",
+      "spec": "BOLT-89.md",
+      "red_tests": [
+        "apps.core.tests.test_cloudinary_release",
+        "apps.website.tests.test_media_usage_safe_clear",
+        "apps.website.tests.test_media_usages"
+      ],
+      "permite_migracion": false,
+      "deps_permitidas": [],
+      "rutas_permitidas_extra": []
+    },
+    {
+      "id": "BOLT-90",
+      "maestra": "MOD-01",
+      "titulo": "MOD-01 3b-2: el sitio público lee las imágenes desde el pool",
+      "estado": "TODO",
+      "spec": "BOLT-90.md",
+      "red_tests": [
+        "apps.website.tests.test_pool_reads"
+      ],
+      "permite_migracion": false,
+      "deps_permitidas": [],
+      "rutas_permitidas_extra": []
+    },
+    {
+      "id": "BOLT-91",
+      "maestra": "MOD-01",
+      "titulo": "MOD-01 3b-3: selector de medios (modal con la grilla del pool)",
+      "estado": "TODO",
+      "spec": "BOLT-91.md",
+      "red_tests": [
+        "apps.website.tests.test_media_picker"
+      ],
+      "permite_migracion": false,
+      "deps_permitidas": [],
+      "rutas_permitidas_extra": []
+    },
+    {
+      "id": "BOLT-92",
+      "maestra": "MOD-01",
+      "titulo": "MOD-01 3b-4: firma por lote para tandas de más de 30 fotos",
+      "estado": "TODO",
+      "spec": "BOLT-92.md",
+      "red_tests": [
+        "apps.website.tests.test_media_signature_batch"
+      ],
+      "permite_migracion": false,
+      "deps_permitidas": [],
+      "rutas_permitidas_extra": []
+    }
+  ]
+}
