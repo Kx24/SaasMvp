@@ -176,3 +176,4 @@
 - **`MOD-00` decidido** (2026-11-12): composición de página = opción A ahora (registro de módulos, home por tema), B después (`MOD-02`), page-builder descartado. Detalle en `AUDITORIA_PLATAFORMA_2026-11.md` §4.
 - **Chequeo de ciberseguridad y plan trimestral** (2026-11-12): `SEGURIDAD.md`, `ARQUITECTURA.md`, diccionario de nomenclaturas y plan de ejecución por fases en el kanban; orden "seguridad y ley primero".
 - **`PREV-00` decidido** (2026-11-22): URL temporal con alta manual (`add_preview_domain`); wildcard `*.andesscale.com` descartado por ahora.
+- **Home andesscale: "Sobre nosotros" sin "< 24 h"** (2026-12-13, `9995860`): punto 2 del paquete rápido de `DECISIONES.md`; tiempo de respuesta sin respaldo quitado, cifras en 2 columnas, columnas alineadas arriba y clases `prose` sin efecto quitadas (solo variante `stripe`).
