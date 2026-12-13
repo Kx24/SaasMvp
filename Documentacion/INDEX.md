@@ -23,6 +23,7 @@
 |---|---|---|
 | [`../CLAUDE.md`](../CLAUDE.md) | Guía operativa para trabajar con Claude Code (comandos, arquitectura, gotchas) | Vigente |
 | [`ARQUITECTURA.md`](ARQUITECTURA.md) | Arquitectura actual: ciclo de un request, cada tecnología y qué hace, apps, modelo de datos Django, flujos, despliegue (2026-11-12) | Vigente |
+| [`DECISIONES.md`](DECISIONES.md) | Decisiones del dueño aún sin spec; se borran al convertirse en card (2026-12-12) | Vigente |
 | [`SEGURIDAD.md`](SEGURIDAD.md) | Controles vigentes, hallazgos del chequeo, mapa Ley 21.719, checklist por release (2026-11-12) | Vigente |
 | [`../docs/design-system.md`](../docs/design-system.md) | Contrato de temas, tokens CSS y componentes compartidos | Vigente |
 | [`../docs/CLOUDINARY.md`](../docs/CLOUDINARY.md) | Integración con Cloudinary (enero 2026) | Vigente |
