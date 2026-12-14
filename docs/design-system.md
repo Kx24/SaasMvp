@@ -251,6 +251,17 @@ un `<input type="hidden">` y se guarda con el "Guardar" de siempre.
 - **Teclado:** `role="dialog"`, `aria-modal`, foco atrapado a mano (sin plugin de Alpine, compatible con la CSP), Escape cierra y el foco vuelve al botón.
 - **Marca:** solo tokens (`primary`, `primary-a11y`); datos de `GET /dashboard/media/pool/?page=N` (24 por página).
 
+### Menú del dashboard por grupos desde el registro (`DASH-01`)
+
+El menú lateral no se escribe a mano: `dashboard_menu` (`apps/accounts/context_processors.py`) arma `dash_menu` con las `MenuEntry` de `apps/tenants/modules.py`, agrupadas por tarea.
+
+- **Grupos fijos y ordenados** (`MENU_GROUPS`): `inicio`, `publicar`, `mensajes`, `mi_sitio`, `ajustes`. `dash_menu` es una lista de `{key, label, entries, direct}`; un grupo sin entradas visibles para el rol (módulo apagado o sin permiso) no aparece.
+- **Agregar una entrada:** declarar `MenuEntry(label, url_name, icon, permission, order, group, active_for=())` en el `menu` de su módulo. Elegir el `group`; el `order` solo ordena dentro del grupo. No tocar `base.html`.
+- **Rutas hijas:** las pantallas que cuelgan de una entrada (p. ej. `edit_section_dashboard` bajo Secciones) van en `active_for`; `base.html` marca `aria-current="page"` y `.active` con `url_name in entry.match_names`.
+- **Render:** `inicio`, `publicar` y `mensajes` con una sola entrada son un enlace directo con el rótulo del grupo; `mi_sitio` y `ajustes` (y cualquier grupo con varias) son rótulo `<p id="menu-group-…">` + `<ul aria-labelledby>`.
+- **Encabezado:** el `{% block page_title %}` es el único `<h1>` de la pantalla, visible también en móvil; el subtítulo solo en escritorio.
+- **Móvil:** botón "Abrir menú" (`aria-label`, `aria-expanded`), cajón lateral; Escape o el fondo lo cierran y el foco vuelve al botón (Alpine core, sin plugins).
+
 ## 3. Dónde se aplica esto
 
 `#RC-09` (landing de Rancho Cachimba por componente, sección por sección) es

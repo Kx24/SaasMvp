@@ -72,7 +72,7 @@ class PoolEndpointTests(DashboardTestCase):
     def test_gallery_menu_entry_removed(self):
         labels = [e.label for m in modules.MODULES for e in m.menu]
         self.assertNotIn('Galería', labels)
-        self.assertIn('Medios', labels)
+        self.assertIn('Publicar', labels)
 
 
 class PickerAssignTests(DashboardTestCase):

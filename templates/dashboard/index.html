@@ -14,6 +14,25 @@
 </div>
 {% endif %}
 
+<!-- Qué sigue (DASH-01) -->
+<section aria-labelledby="next-steps-title" class="mb-8 bg-white rounded-xl border border-slate-200 p-6">
+    <h2 id="next-steps-title" class="font-semibold text-slate-900 mb-3">Qué sigue</h2>
+    {% if next_steps %}
+    <ul class="space-y-2">
+        {% for step in next_steps %}
+        <li class="flex items-center justify-between gap-3 text-sm text-slate-700">
+            <span>{{ step.text }}</span>
+            {% if step.url %}
+            <a href="{{ step.url }}" class="font-medium text-primary-a11y underline">Ir</a>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-sm text-slate-600">Todo al día</p>
+    {% endif %}
+</section>
+
 <!-- Stats Cards -->
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
     

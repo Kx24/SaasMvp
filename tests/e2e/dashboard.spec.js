@@ -52,8 +52,8 @@ test.describe('dashboard', () => {
     const links = await page.locator('aside nav a.nav-item').evaluateAll((els) =>
       els.map((a) => ({ label: a.textContent.trim(), href: a.getAttribute('href') })));
     const labels = links.map((l) => l.label);
-    // Inicio, Marca, Portada, Secciones, Medios y Mensajes (BOLT-91: sin entrada "Galería").
-    for (const expected of ['Inicio', 'Marca', 'Portada', 'Secciones', 'Medios', 'Mensajes']) {
+    // DASH-01: Inicio, Publicar, Mensajes, Mi sitio (Portada, Secciones) y Ajustes (Marca).
+    for (const expected of ['Inicio', 'Publicar', 'Mensajes', 'Portada', 'Secciones', 'Marca']) {
       expect(labels.some((l) => l.startsWith(expected)), `falta ${expected} en ${labels}`).toBe(true);
     }
 
@@ -96,6 +96,15 @@ test.describe('dashboard', () => {
     await page.goto(`${ORIGIN}/dashboard/sections/`);
     const summary = await axeSummary(page);
     expect(summary, JSON.stringify(summary, null, 2)).toEqual([]);
+  });
+
+  test('a11y: mensajes y marca sin violaciones WCAG2A/AA', async ({ page }) => {
+    await login(page);
+    for (const path of ['/dashboard/contacts/', '/dashboard/branding/']) {
+      await page.goto(`${ORIGIN}${path}`);
+      const summary = await axeSummary(page);
+      expect(summary, `${path} ${JSON.stringify(summary, null, 2)}`).toEqual([]);
+    }
   });
 
   test('a11y: pantalla de medios sin violaciones WCAG2A/AA', async ({ page }) => {

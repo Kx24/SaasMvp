@@ -1,12 +1,13 @@
 from apps.accounts.permissions import dashboard_permissions_for, has_dashboard_permission
-from apps.tenants.modules import MODULES, is_enabled
+from apps.tenants.modules import DIRECT_MENU_GROUPS, MENU_GROUPS, MODULES, is_enabled
 
 
 def dashboard_menu(request):
-    """Expone ``dash_menu``: entradas de menú visibles para este usuario y tenant.
+    """Expone ``dash_menu``: grupos de menú (``key``, ``label``, ``entries``, ``direct``).
 
     Una entrada aparece si su módulo está activo (o es
-    ``menu_visible_when_disabled``) y el rol permite su permiso.
+    ``menu_visible_when_disabled``) y el rol permite su permiso. Los grupos van en el
+    orden de ``MENU_GROUPS`` y no se incluyen si quedan sin entradas (DASH-01).
     """
     user = getattr(request, 'user', None)
     if user is None or not user.is_authenticated:
@@ -20,8 +21,18 @@ def dashboard_menu(request):
             if has_dashboard_permission(user, client, entry.permission):
                 entries.append(entry)
     entries.sort(key=lambda e: e.order)
+    groups = []
+    for key, label in MENU_GROUPS:
+        group_entries = [e for e in entries if e.group == key]
+        if group_entries:
+            groups.append({
+                'key': key,
+                'label': label,
+                'entries': group_entries,
+                'direct': key in DIRECT_MENU_GROUPS and len(group_entries) == 1,
+            })
     context = {
-        'dash_menu': entries,
+        'dash_menu': groups,
         # BOLT-91: el selector de medios solo se ofrece con el módulo y permiso de edición.
         'media_picker': is_enabled(client, 'media')
         and has_dashboard_permission(user, client, 'edit_content'),

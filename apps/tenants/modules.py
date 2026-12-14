@@ -12,6 +12,17 @@ from dataclasses import dataclass
 
 from django.http import Http404
 
+# DASH-01: grupos del menú por tareas, en el orden en que se muestran.
+MENU_GROUPS = (
+    ('inicio', 'Inicio'),
+    ('publicar', 'Publicar'),
+    ('mensajes', 'Mensajes'),
+    ('mi_sitio', 'Mi sitio'),
+    ('ajustes', 'Ajustes'),
+)
+# Grupos que, con una sola entrada, se muestran como enlace directo con el rótulo del grupo.
+DIRECT_MENU_GROUPS = frozenset({'inicio', 'publicar', 'mensajes'})
+
 
 @dataclass(frozen=True)
 class MenuEntry:
@@ -20,6 +31,12 @@ class MenuEntry:
     icon: str
     permission: str  # clave de apps.accounts.permissions.DASHBOARD_PERMISSIONS
     order: int
+    group: str = 'mi_sitio'  # clave de MENU_GROUPS
+    active_for: tuple[str, ...] = ()  # rutas hijas que también marcan esta entrada
+
+    @property
+    def match_names(self):
+        return (self.url_name, *self.active_for)
 
 
 @dataclass(frozen=True)
@@ -56,10 +73,15 @@ MODULES = (
             'gallery_item_toggle',
         ),
         menu=(
-            MenuEntry('Inicio', 'dashboard', 'home', 'view_dashboard', 10),
-            MenuEntry('Marca', 'dashboard_branding', 'palette', 'manage_branding', 20),
-            MenuEntry('Portada', 'dashboard_portada', 'image', 'edit_content', 30),
-            MenuEntry('Secciones', 'dashboard_sections', 'layout', 'edit_content', 40),
+            MenuEntry('Inicio', 'dashboard', 'home', 'view_dashboard', 10, 'inicio'),
+            MenuEntry('Marca', 'dashboard_branding', 'palette', 'manage_branding', 20, 'ajustes'),
+            MenuEntry('Portada', 'dashboard_portada', 'image', 'edit_content', 30, 'mi_sitio'),
+            MenuEntry(
+                'Secciones', 'dashboard_sections', 'layout', 'edit_content', 40, 'mi_sitio',
+                active_for=(
+                    'edit_section_dashboard', 'create_service', 'edit_service_dashboard',
+                ),
+            ),
         ),
     ),
     Module(
@@ -108,7 +130,7 @@ MODULES = (
             'media_pool',
         ),
         menu=(
-            MenuEntry('Medios', 'dashboard_media', 'media', 'view_dashboard', 45),
+            MenuEntry('Publicar', 'dashboard_media', 'media', 'view_dashboard', 45, 'publicar'),
         ),
     ),
     Module(
@@ -122,7 +144,10 @@ MODULES = (
             'mark_contact_replied',
         ),
         menu=(
-            MenuEntry('Mensajes', 'dashboard_contacts', 'mail', 'view_contacts', 60),
+            MenuEntry(
+                'Mensajes', 'dashboard_contacts', 'mail', 'view_contacts', 60, 'mensajes',
+                active_for=('mark_contact_read', 'mark_contact_replied'),
+            ),
         ),
         menu_visible_when_disabled=True,
     ),

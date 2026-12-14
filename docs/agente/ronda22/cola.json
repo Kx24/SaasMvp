@@ -6,7 +6,7 @@
       "id": "BOLT-93",
       "maestra": "DASH-01",
       "titulo": "DASH-01: navegación por tareas (Inicio · Publicar · Mensajes · Mi sitio · Ajustes)",
-      "estado": "TODO",
+      "estado": "DONE",
       "spec": "BOLT-93.md",
       "red_tests": [
         "apps.accounts.tests_dashboard_menu_groups",
@@ -14,7 +14,20 @@
       ],
       "permite_migracion": false,
       "deps_permitidas": [],
-      "rutas_permitidas_extra": []
+      "rutas_permitidas_extra": [],
+      "costo_usd": 1.87,
+      "tests": 1160,
+      "hallazgos": [
+        "templates/dashboard/service_form.html tiene su propio <h1> duplicado, pero ninguna vista lo usa; no se tocó.",
+        "Quedan para BOLT-94 (DASH-10): el badge \"--\" de Inicio, el scroll horizontal a 375 px y el warning de `ambient-light-sensor`.",
+        "El dev no pudo correr `npm run build:css`. Usó solo clases Tailwind ya compiladas, pero conviene revisar que el CSS compilado en CI incluya las clases nuevas."
+      ],
+      "revisar_humano": [
+        "Mirar el menú agrupado en escritorio y móvil: rótulos, enlaces directos de Inicio, Publicar y Mensajes, y el cajón con teclado.",
+        "Textos visibles al cliente: \"Publicar\" (antes Medios), subtítulo \"Tus fotos y videos\", títulos de Mensajes y el bloque \"Qué sigue\" con sus 4 reglas.",
+        "Cambios de contraste en Marca (placeholder del logo footer en text-white sobre fondo oscuro, contadores SEO en slate-500).",
+        "El paso \"Sube tus primeras fotos\" cuenta cualquier MediaAsset del tenant, no solo imágenes."
+      ]
     },
     {
       "id": "BOLT-94",
