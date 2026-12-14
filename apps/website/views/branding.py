@@ -64,7 +64,7 @@ def dashboard(request):
     Vista principal del dashboard.
     """
     client = request.client
-    today = timezone.now().date()
+    today = timezone.localdate()
     
     # Métricas
     visible_contacts = exclude_blocked(

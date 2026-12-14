@@ -107,6 +107,24 @@ test.describe('dashboard', () => {
     }
   });
 
+  // DASH-10: sin scroll horizontal en móvil.
+  for (const [name, path] of [['inicio', '/dashboard/'], ['mensajes', '/dashboard/contacts/']]) {
+    test(`${name} sin scroll horizontal a 375 px`, async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 812 });
+      await login(page);
+      await page.goto(`${ORIGIN}${path}`);
+      const width = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(width).toBeLessThanOrEqual(375);
+    });
+  }
+
+  test('a11y: marca sin violaciones WCAG2A/AA', async ({ page }) => {
+    await login(page);
+    await page.goto(`${ORIGIN}/dashboard/branding/`);
+    const summary = await axeSummary(page);
+    expect(summary, JSON.stringify(summary, null, 2)).toEqual([]);
+  });
+
   test('a11y: pantalla de medios sin violaciones WCAG2A/AA', async ({ page }) => {
     await login(page);
     await page.goto(`${ORIGIN}/dashboard/media/`);

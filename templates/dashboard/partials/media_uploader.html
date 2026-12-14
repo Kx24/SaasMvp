@@ -22,7 +22,7 @@ la lógica vive en static/js/dashboard/media_upload.js y la configuración llega
 
     {# ---------- Fotos ---------- #}
     <div role="tabpanel" id="media-panel-photos" aria-labelledby="media-tab-photos" x-show="tab === 'photos'">
-        <input type="file" multiple x-ref="input" @change="onPick($event)" tabindex="-1" aria-hidden="true"
+        <input type="file" multiple x-ref="input" aria-label="Elegir fotos para subir" @change="onPick($event)" tabindex="-1" aria-hidden="true"
                accept="image/jpeg,image/png,image/webp,image/heic,.jpg,.jpeg,.png,.webp,.heic"
                class="sr-only">
 

@@ -93,48 +93,48 @@
                     <div class="pt-4 border-t border-slate-100">
                         <label class="block text-sm font-medium text-slate-700 mb-4">Colores de marca</label>
                         <div class="grid grid-cols-2 md:grid-cols-3 gap-5">
-                            <div>
-                                <p class="text-xs font-medium text-slate-600 mb-2">Color primario</p>
+                            <fieldset class="min-w-0">
+                                <legend class="text-xs font-medium text-slate-600 mb-2">Color primario</legend>
                                 <p class="text-xs text-slate-500 mb-3">Botones, links y elementos principales</p>
                                 <div class="flex items-center gap-3">
-                                    <input type="color" name="primary_color" id="primary-color" aria-label="Color primario"
+                                    <input type="color" name="primary_color" id="primary-color" aria-label="Color primario (selector)"
                                         value="{{ settings.primary_color|default:'#3B82F6' }}"
                                         class="w-10 h-10 rounded-lg border border-slate-200 cursor-pointer p-0.5">
-                                    <input type="text" name="primary_color_text" id="primary-color-text"
+                                    <input type="text" name="primary_color_text" id="primary-color-text" aria-label="Color primario (código hexadecimal)"
                                         value="{{ settings.primary_color|default:'#3B82F6' }}"
                                         placeholder="#3B82F6"
                                         class="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-sm font-mono focus:border-blue-400 focus:ring-2 focus:ring-blue-100 outline-none transition"
                                         maxlength="7">
                                 </div>
-                            </div>
-                            <div>
-                                <p class="text-xs font-medium text-slate-600 mb-2">Color secundario</p>
+                            </fieldset>
+                            <fieldset class="min-w-0">
+                                <legend class="text-xs font-medium text-slate-600 mb-2">Color secundario</legend>
                                 <p class="text-xs text-slate-500 mb-3">Variante más oscura del primario</p>
                                 <div class="flex items-center gap-3">
-                                    <input type="color" name="secondary_color" id="secondary-color" aria-label="Color secundario"
+                                    <input type="color" name="secondary_color" id="secondary-color" aria-label="Color secundario (selector)"
                                         value="{{ settings.secondary_color|default:'#1E40AF' }}"
                                         class="w-10 h-10 rounded-lg border border-slate-200 cursor-pointer p-0.5">
-                                    <input type="text" name="secondary_color_text" id="secondary-color-text"
+                                    <input type="text" name="secondary_color_text" id="secondary-color-text" aria-label="Color secundario (código hexadecimal)"
                                         value="{{ settings.secondary_color|default:'#1E40AF' }}"
                                         placeholder="#1E40AF"
                                         class="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-sm font-mono focus:border-blue-400 focus:ring-2 focus:ring-blue-100 outline-none transition"
                                         maxlength="7">
                                 </div>
-                            </div>
-                            <div>
-                                <p class="text-xs font-medium text-slate-600 mb-2">Color de acento</p>
+                            </fieldset>
+                            <fieldset class="min-w-0">
+                                <legend class="text-xs font-medium text-slate-600 mb-2">Color de acento</legend>
                                 <p class="text-xs text-slate-500 mb-3">Detalles y elementos destacados</p>
                                 <div class="flex items-center gap-3">
-                                    <input type="color" name="accent_color" id="accent-color" aria-label="Color de acento"
+                                    <input type="color" name="accent_color" id="accent-color" aria-label="Color de acento (selector)"
                                         value="{{ settings.accent_color|default:'#F59E0B' }}"
                                         class="w-10 h-10 rounded-lg border border-slate-200 cursor-pointer p-0.5">
-                                    <input type="text" name="accent_color_text" id="accent-color-text"
+                                    <input type="text" name="accent_color_text" id="accent-color-text" aria-label="Color de acento (código hexadecimal)"
                                         value="{{ settings.accent_color|default:'#F59E0B' }}"
                                         placeholder="#F59E0B"
                                         class="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-sm font-mono focus:border-blue-400 focus:ring-2 focus:ring-blue-100 outline-none transition"
                                         maxlength="7">
                                 </div>
-                            </div>
+                            </fieldset>
                         </div>
 
                         <!-- Preview de colores en vivo -->
