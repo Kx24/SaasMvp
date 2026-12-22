@@ -6,6 +6,7 @@ Orden: `*_media` (activo, imagen) -> campo viejo -> nada.
 from django.test import TestCase
 from django.urls import reverse
 
+from apps.core.testing import FakeCloudinaryMixin
 from apps.tenants.models import Client, Domain
 from apps.website.models import MediaAsset, Section, Service
 
@@ -26,7 +27,7 @@ def _asset(client, public_id, **kw):
         client=client, kind=MediaAsset.KIND_IMAGE, image=public_id, **kw)
 
 
-class SectionPoolReadsTest(TestCase):
+class SectionPoolReadsTest(FakeCloudinaryMixin, TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.tenant = _make_tenant()
@@ -78,7 +79,7 @@ class SectionPoolReadsTest(TestCase):
         self.assertIn('fondo-pool', s.get_background_image_url())
 
 
-class ServicePoolReadsTest(TestCase):
+class ServicePoolReadsTest(FakeCloudinaryMixin, TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.tenant = _make_tenant()
@@ -107,7 +108,7 @@ class ServicePoolReadsTest(TestCase):
         self.assertIn('placeholder-service', s.get_image_url())
 
 
-class HomePoolReadsTest(TestCase):
+class HomePoolReadsTest(FakeCloudinaryMixin, TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.tenant = _make_tenant()

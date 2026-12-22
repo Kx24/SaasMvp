@@ -3,6 +3,7 @@ from django.contrib.auth.models import User
 from django.urls import reverse
 
 from apps.accounts.models import UserProfile
+from apps.core.testing import FakeCloudinaryMixin
 from apps.tenants.models import Client, ClientSettings
 from apps.website.models import ContactSubmission, MediaAsset
 from apps.website.views.branding import build_next_steps
@@ -10,7 +11,7 @@ from apps.website.views.branding import build_next_steps
 from .test_support_dashboard import DashboardTestCase
 
 
-class NextStepsTests(DashboardTestCase):
+class NextStepsTests(FakeCloudinaryMixin, DashboardTestCase):
     slug = 'nextsteps'
 
     def texts(self, user=None, unread=0):

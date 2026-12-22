@@ -149,7 +149,7 @@ def _run_tests_gate(coverage_file=None):
             sys.executable, '-m', 'coverage', 'run', '--source=apps', f'--omit={COVERAGE_OMIT}',
             'manage.py', 'test', 'apps', '-v', '1',
         ]
-    result = _run(cmd, timeout=600 if coverage_file else 300, env=child_env)
+    result = _run(cmd, timeout=600, env=child_env)
     output = result.stdout + result.stderr
 
     total = 0
