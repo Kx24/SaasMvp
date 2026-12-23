@@ -78,9 +78,6 @@ def delete_cloudinary_assets_on_delete(sender, instance, **kwargs):
     la eliminación del registro de DB.
     """
     model_name = instance.__class__.__name__
-    if getattr(instance, '_cloudinary_cleaned', False):
-        # La vista ya resolvió el borrado en Cloudinary (un solo lugar).
-        return
     cloudinary_fields = _get_cloudinary_fields(instance)
 
     if not cloudinary_fields:
@@ -147,7 +144,7 @@ def register_cloudinary_signals():
 
     # apps.website
     try:
-        from apps.website.models import GalleryItem, MediaAsset, Section, Service
+        from apps.website.models import GalleryItem, Section, Service
         post_delete.connect(
             delete_cloudinary_assets_on_delete,
             sender=Section,
@@ -163,12 +160,8 @@ def register_cloudinary_signals():
             sender=GalleryItem,
             dispatch_uid='cloudinary_delete_galleryitem',
         )
-        post_delete.connect(
-            delete_cloudinary_assets_on_delete,
-            sender=MediaAsset,
-            dispatch_uid='cloudinary_delete_mediaasset',
-        )
-        logger.debug("[Cloudinary] Signals conectados: Section, Service, GalleryItem, MediaAsset")
+        # MediaAsset no está aquí: se borra solo con delete_media_asset (MOD-01 3b).
+        logger.debug("[Cloudinary] Signals conectados: Section, Service, GalleryItem")
     except ImportError:
         logger.warning("[Cloudinary] No se pudo importar Section, Service o GalleryItem")
 

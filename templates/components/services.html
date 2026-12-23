@@ -56,12 +56,12 @@
                  data-id="{{ service.id }}"
                  data-price="{{ service.price_text|escapejs }}"
                  data-icon="{{ service.icon|escapejs }}"
-                 data-image="{% if service.image %}{{ service.image.url }}{% endif %}"
+                 data-image="{% if service.has_image %}{{ service.get_image_url }}{% endif %}"
                  data-featured="{{ service.is_featured|yesno:'true,false' }}">
 
-                {% if service.image %}
+                {% if service.has_image %}
                 <div class="relative h-48 overflow-hidden">
-                    <img src="{{ service.image.url }}"
+                    <img src="{{ service.get_image_url }}"
                          alt="{{ service.name }}"
                          class="w-full h-full object-cover transition-all duration-700"
                          :class="hover ? 'scale-110 brightness-110' : 'scale-100'">

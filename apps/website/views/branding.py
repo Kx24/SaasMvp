@@ -2,10 +2,12 @@ import logging
 
 from django.contrib import messages
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 
 from apps.accounts.decorators import tenant_permission_required
 from apps.accounts.permissions import has_dashboard_permission
+from apps.core.cloudinary_utils import release_cloudinary_file
 from apps.core.template_resolver import render_tenant_template
 from apps.tenants.fonts import FONT_CHOICES
 from apps.tenants.forms import BrandingForm
@@ -17,11 +19,12 @@ from ..models import (
     ContactSubmission,
     DataSubjectRequest,
     GalleryItem,
+    MediaAsset,
     Section,
     Service,
     exclude_blocked,
 )
-from ._shared import _image_upload_ok
+from ._shared import _image_upload_ok, picked_pool_image
 
 logger = logging.getLogger(__name__)
 
@@ -30,13 +33,38 @@ logger = logging.getLogger(__name__)
 # DASHBOARD PRINCIPAL
 # ============================================================
 
+MAX_NEXT_STEPS = 3
+
+
+def build_next_steps(user, client, unread_count):
+    """"Qué sigue" de Inicio (DASH-01): hasta 3 pasos, filtrados por permiso del rol."""
+    steps = []
+
+    def can(action):
+        return has_dashboard_permission(user, client, action)
+
+    settings_obj = getattr(client, 'settings', None)
+    if can('manage_branding') and not getattr(settings_obj, 'logo', None):
+        steps.append({'text': 'Sube tu logo', 'url': reverse('dashboard_branding')})
+    if can('edit_content') and not MediaAsset.objects.filter(client=client).exists():
+        steps.append({'text': 'Sube tus primeras fotos', 'url': reverse('dashboard_media')})
+    if can('view_contacts') and unread_count:
+        noun = 'mensaje' if unread_count == 1 else 'mensajes'
+        steps.append({
+            'text': f'Tienes {unread_count} {noun} sin leer',
+            'url': reverse('dashboard_contacts'),
+        })
+    if can('view_dashboard') and client.mode_under_construction:
+        steps.append({'text': 'Tu sitio aún no es público', 'url': None})
+    return steps[:MAX_NEXT_STEPS]
+
 @tenant_permission_required('view_dashboard')
 def dashboard(request):
     """
     Vista principal del dashboard.
     """
     client = request.client
-    today = timezone.now().date()
+    today = timezone.localdate()
     
     # Métricas
     visible_contacts = exclude_blocked(
@@ -65,7 +93,10 @@ def dashboard(request):
         first = open_qs.order_by('due_at').first()
         next_data_request_due = first.due_at if first else None
 
+    unread_count = visible_contacts.filter(status='new').count()
+
     context = {
+        'next_steps': build_next_steps(request.user, client, unread_count),
         'open_data_requests': open_data_requests,
         'next_data_request_due': next_data_request_due,
         'client': client,
@@ -140,6 +171,7 @@ def dashboard_portada(request):
 
         # ── Guardar imagen de fondo + toggle ──
         if action == 'save_hero_config':
+            picked_background = picked_pool_image(request, 'background_media_id')
             # Toggle show_default_hero
             settings.show_default_hero = 'show_default_hero' in request.POST
             settings.save(update_fields=['show_default_hero'])
@@ -151,11 +183,8 @@ def dashboard_portada(request):
             if 'background_image' in request.FILES:
                 try:
                     import cloudinary.uploader
-                    if hero_section.background_image:
-                        try:
-                            cloudinary.uploader.destroy(str(hero_section.background_image))
-                        except Exception:
-                            pass
+                    old_background = (
+                        str(hero_section.background_image) if hero_section.background_image else '')
                     result = cloudinary.uploader.upload(
                         request.FILES['background_image'],
                         folder=f"{client.slug}/sections",
@@ -166,11 +195,22 @@ def dashboard_portada(request):
                         }],
                     )
                     hero_section.background_image = result['public_id']
-                    hero_section.save(update_fields=['background_image'])
+                    hero_section.background_media = None
+                    hero_section.save(update_fields=['background_image', 'background_media'])
+                    # Después de guardar: si un medio de Medios usa el archivo, se conserva.
+                    release_cloudinary_file(old_background, exclude=(Section, hero_section.pk))
                 except Exception as e:
                     logger.error(f"[Portada] Error subiendo background: {e}")
                     messages.error(request, 'Error al subir la imagen de fondo.')
                     return redirect('dashboard_portada')
+
+            elif picked_background:
+                old_background = (
+                    str(hero_section.background_image) if hero_section.background_image else '')
+                hero_section.background_media = picked_background
+                hero_section.background_image = None
+                hero_section.save(update_fields=['background_image', 'background_media'])
+                release_cloudinary_file(old_background, exclude=(Section, hero_section.pk))
 
             messages.success(request, 'Configuración de portada guardada.')
             return redirect('dashboard_portada')

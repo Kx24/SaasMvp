@@ -4,11 +4,12 @@ from unittest import mock
 from django.urls import reverse
 
 from apps.core.cloudinary_utils import public_id_in_use
+from apps.website.media import delete_media_asset
 from apps.website.models import GalleryItem, MediaAsset, Section
 from apps.website.tests.test_support_dashboard import DashboardTestCase
 
 SIGNAL_DELETE = 'apps.core.signals_cloudinary.delete_from_cloudinary'
-VIEW_DELETE = 'apps.website.views.media.delete_from_cloudinary'
+VIEW_DELETE = 'apps.core.cloudinary_utils.delete_from_cloudinary'
 PID = 'tenants/shared-del/gallery/foto'
 OK = {'result': 'ok'}
 
@@ -35,10 +36,10 @@ class SharedDeleteTests(DashboardTestCase):
     def test_deleting_last_user_calls_cloudinary_once(self):
         item = self.item()
         asset = MediaAsset.objects.create(client=self.tenant, kind='image', image=PID)
-        with mock.patch(SIGNAL_DELETE, return_value=OK) as delete:
+        with mock.patch(VIEW_DELETE, return_value=OK) as delete:
             item.delete()
             delete.assert_not_called()
-            asset.delete()
+            delete_media_asset(asset)
         delete.assert_called_once_with(PID, resource_type='image')
 
     def test_public_id_in_use_crosses_tenants_and_respects_exclude(self):
@@ -62,15 +63,15 @@ class SharedDeleteTests(DashboardTestCase):
         sig_delete.assert_not_called()
         self.assertTrue(MediaAsset.objects.filter(id=asset.id).exists())
         self.assertIn(
-            'Está en uso en tu sitio. Quítalo primero de la sección o el servicio '
-            'donde se usa.', self.message_texts(response))
+            'No se puede borrar: se usa en Sección «G». Quítala primero desde ahí.',
+            self.message_texts(response))
 
     def test_view_delete_calls_cloudinary_only_once(self):
         asset = MediaAsset.objects.create(client=self.tenant, kind='image', image=PID)
         with mock.patch(VIEW_DELETE, return_value=OK) as view_delete, \
                 mock.patch(SIGNAL_DELETE) as sig_delete:
             self.post(reverse('media_delete', args=[asset.id]))
-        view_delete.assert_called_once_with(PID)
+        view_delete.assert_called_once_with(PID, resource_type='image')
         sig_delete.assert_not_called()
 
     def test_view_delete_keeps_cloudinary_file_used_by_gallery_item(self):

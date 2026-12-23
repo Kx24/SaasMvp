@@ -9,7 +9,7 @@ from apps.website.models import MediaAsset
 
 from .test_support_dashboard import PASSWORD, DashboardTestCase
 
-DELETE = 'apps.website.views.media.delete_from_cloudinary'
+DELETE = 'apps.core.cloudinary_utils.delete_from_cloudinary'
 
 
 def make_image(client, public_id, **extra):
@@ -80,14 +80,14 @@ class MediaScreenTests(MediaDashboardBase):
         self.assertNotContains(response, reverse('media_delete', args=[asset.id]))
         self.assertNotContains(response, 'id="media-uploader"')
 
-    def test_menu_shows_medios_before_galeria(self):
+    def test_menu_shows_medios_and_no_galeria(self):
+        # BOLT-91: la entrada "Galería" se retiró del menú.
         self.tenant.settings.enable_gallery = True
         self.tenant.settings.save(update_fields=['enable_gallery'])
         html = self.get(reverse('dashboard_media')).content.decode()
-        nav = html[html.index('<nav'):]
+        nav = html[html.index('<nav'):html.index('</nav>')]
         self.assertIn(reverse('dashboard_media'), nav)
-        self.assertLess(nav.index(reverse('dashboard_media')),
-                        nav.index(reverse('dashboard_gallery')))
+        self.assertNotIn(reverse('dashboard_gallery'), nav)
 
 
 class MediaDeleteTests(MediaDashboardBase):
@@ -99,7 +99,7 @@ class MediaDeleteTests(MediaDashboardBase):
         with mock.patch(DELETE, return_value={'result': 'ok'}) as delete:
             response = self.post(self.url(asset))
         self.assertRedirects(response, reverse('dashboard_media'), fetch_redirect_response=False)
-        delete.assert_called_once_with('tenants/med-dash/media/a')
+        delete.assert_called_once_with('tenants/med-dash/media/a', resource_type='image')
         self.assertFalse(MediaAsset.objects.filter(id=asset.id).exists())
         follow = self.get(reverse('dashboard_media'))
         self.assertIn('Medio borrado.', self.message_texts(follow))
@@ -158,5 +158,5 @@ class MediaDeleteTests(MediaDashboardBase):
             response = self.post(self.url(asset), follow=True)
         delete.assert_not_called()
         self.assertTrue(MediaAsset.objects.filter(id=asset.id).exists())
-        self.assertIn('Está en uso en tu sitio. Quítalo primero de la sección o el servicio '
-                      'donde se usa.', self.message_texts(response))
+        self.assertIn('No se puede borrar: se usa en Servicio «S». Quítala primero desde ahí.',
+                      self.message_texts(response))

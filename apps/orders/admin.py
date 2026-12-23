@@ -54,7 +54,7 @@ class PlanAdmin(admin.ModelAdmin):
             'fields': ('name', 'slug', 'tagline', 'description')
         }),
         ('Precios', {
-            'fields': ('price', 'renewal_price')
+            'fields': ('price', 'renewal_price_installments', 'renewal_price_upfront')
         }),
         ('Características', {
             'fields': ('features', 'available_themes'),

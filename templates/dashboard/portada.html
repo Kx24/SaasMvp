@@ -1,9 +1,16 @@
 {% extends 'dashboard/base.html' %}
-{% load cloudinary %}
+{% load cloudinary static %}
 
 {% block title %}Portada{% endblock %}
 {% block page_title %}Portada{% endblock %}
 {% block page_subtitle %}Configura el hero principal y las imágenes de portada{% endblock %}
+
+{% block extra_head %}
+{% if media_picker %}
+{# Sin defer: su alpine:init debe registrarse antes de que Alpine arranque. #}
+<script src="{% static 'js/dashboard/media_picker.js' %}"></script>
+{% endif %}
+{% endblock %}
 
 {% block content %}
 <div class="grid grid-cols-1 xl:grid-cols-2 gap-8">
@@ -48,7 +55,7 @@
                     <label class="block text-xs font-medium text-slate-600 mb-2">
                         Imagen de fondo
                     </label>
-                    {% if hero_section.background_image %}
+                    {% if hero_section.has_background_image %}
                     <div class="mb-3 w-full h-32 rounded-xl overflow-hidden bg-slate-100">
                         <img src="{{ hero_section.get_background_image_url }}"
                              alt="Fondo actual"
@@ -56,11 +63,12 @@
                     </div>
                     {% else %}
                     <div class="mb-3 w-full h-32 rounded-xl bg-slate-100 flex items-center justify-center">
-                        <p class="text-xs text-slate-400">Sin imagen — se usa color sólido del tema</p>
+                        <p class="text-xs text-slate-600">Sin imagen — se usa color sólido del tema</p>
                     </div>
                     {% endif %}
                     <input type="file"
                            name="background_image"
+                           aria-label="Subir imagen de fondo"
                            accept="image/*"
                            class="w-full text-sm text-slate-500
                                   file:mr-3 file:py-1.5 file:px-3
@@ -68,7 +76,10 @@
                                   file:text-xs file:font-medium
                                   file:bg-slate-100 file:text-slate-700
                                   hover:file:bg-slate-200 transition-colors">
-                    <p class="text-xs text-slate-400 mt-1">
+                    <div class="mt-3">
+                        {% include 'components/dashboard/media_picker.html' with field='background_media_id' uid='background' title='Elegir imagen de fondo' %}
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">
                         Recomendado: 1920×1080px o superior.
                     </p>
                 </div>
@@ -85,7 +96,7 @@
                                class="text-sm font-medium text-slate-700 cursor-pointer">
                             Mostrar diseño base
                         </label>
-                        <p class="text-xs text-slate-400 mt-0.5">
+                        <p class="text-xs text-slate-500 mt-0.5">
                             Si está activo, el hero principal aparece junto a tus imágenes.
                             Si lo desactivas, solo se muestran tus imágenes.
                         </p>
@@ -134,10 +145,10 @@
                         {{ item.title|default:"Sin título" }}
                     </p>
                     {% if item.caption %}
-                    <p class="text-xs text-slate-400 truncate mt-0.5">{{ item.caption }}</p>
+                    <p class="text-xs text-slate-500 truncate mt-0.5">{{ item.caption }}</p>
                     {% endif %}
                     {% if not item.is_active %}
-                    <span class="text-xs text-slate-400">oculta</span>
+                    <span class="text-xs text-slate-500">oculta</span>
                     {% endif %}
                 </div>
 

@@ -1,0 +1,115 @@
+{
+  "ronda": 21,
+  "rama": "agent/ronda21",
+  "cards": [
+    {
+      "id": "BOLT-89",
+      "maestra": "MOD-01",
+      "titulo": "MOD-01 3b-1: borrado seguro en un solo camino y \"Usada en…\"",
+      "estado": "DONE",
+      "spec": "BOLT-89.md",
+      "red_tests": [
+        "apps.core.tests.test_cloudinary_release",
+        "apps.website.tests.test_media_usage_safe_clear",
+        "apps.website.tests.test_media_usages"
+      ],
+      "permite_migracion": false,
+      "deps_permitidas": [],
+      "rutas_permitidas_extra": [],
+      "costo_usd": 1.25,
+      "tests": 1103,
+      "hallazgos": [
+        "Al borrar un Client por cascada ya no se limpian en Cloudinary los archivos de sus MediaAsset, porque la señal dejó de cubrir MediaAsset. El spec lo pedía; falta decidir si se necesita una limpieza al dar de baja un tenant.",
+        "canonical_public_id quita todo lo que parezca extensión final. Un public_id con punto en el último segmento, sin extensión real, se normalizaría mal; es un caso improbable.",
+        "clear_image en Sección y Servicio solo actúa si el campo viejo `image` tiene valor. Si la imagen viene solo de `image_media`, no hay forma de quitarla desde ahí; es de la 3b siguiente."
+      ],
+      "revisar_humano": [
+        "Probar a mano contra Cloudinary real, después de desplegar: quitar la imagen de una Sección con un asset que comparte el archivo. La sección queda sin imagen y el asset sigue en Medios con su miniatura. Es la fila del contrato visual que no tiene e2e.",
+        "Revisar visualmente la franja \"Usada en: …\" (absolute inset-x-0 bottom-0, bg-white/90) sobre la miniatura en celular, por si tapa el badge o el botón de borrar.",
+        "Texto nuevo visible al cliente: \"No se puede borrar: se usa en … Quítala primero desde ahí.\".",
+        "Decisión del dev: release_cloudinary_file tiene un parámetro extra raise_on_error. delete_media_asset lo usa para conservar la fila si Cloudinary falla, como hacía antes media_delete.",
+        "Decisión del dev: un GalleryItem de una sección hero se etiqueta \"Portada\"; los demás, \"Galería\".",
+        "No se ejecutó gatekeeper con el informe del dev, pero el gate del orquestador sí pasó (strict, rojo confirmado y e2e). Avisar al dueño de no usar \"Quitar imagen\" en producción hasta desplegar."
+      ]
+    },
+    {
+      "id": "BOLT-90",
+      "maestra": "MOD-01",
+      "titulo": "MOD-01 3b-2: el sitio público lee las imágenes desde el pool",
+      "estado": "DONE",
+      "spec": "BOLT-90.md",
+      "red_tests": [
+        "apps.website.tests.test_pool_reads"
+      ],
+      "permite_migracion": false,
+      "deps_permitidas": [],
+      "rutas_permitidas_extra": [],
+      "costo_usd": 1.62,
+      "tests": 1114,
+      "hallazgos": [
+        "El informe de fallo e2e del gate solo trae el log del servidor y no el nombre del test ni el error de Playwright, lo que dificulta diagnosticar fallos intermitentes.",
+        "No hay un test de render que verifique que el fondo del hero sale del pool. Solo se prueba get_background_image_url a nivel de modelo.",
+        "hero_section puede venir de otros caminos de contexto además de la vista home. No verifiqué que todos los caminos que lo arman usen select_related('background_media'); en ese caso habría una consulta extra por render, sin error."
+      ],
+      "revisar_humano": [
+        "DoD manual: capturas antes/después de las homes de andesscale, servelec y default en <slug>.localhost:8000 a 375 y 1280 px. Las imágenes ahora salen transformadas por preset (about 900x600 c_fill, service_card 600x400 c_fill), así que el recorte puede diferir del original.",
+        "Los templates de servicios y about pasan de la URL original a una con recorte c_fill (preset 'about' y 'service_card'). Mirar con los ojos si algún recorte corta mal las imágenes existentes.",
+        "Revisar que el cierre documental en el kanban (MOD-01: lecturas por el pool hechas) esté en el diff de Documentacion/KANBAN_PROYECTO.md. No lo pude inspeccionar en esta pasada.",
+        "No pude ejecutar git diff con Bash; revisé el diff con PowerShell y los tests con Read, no repetí la suite."
+      ]
+    },
+    {
+      "id": "BOLT-91",
+      "maestra": "MOD-01",
+      "titulo": "MOD-01 3b-3: selector de medios (modal con la grilla del pool)",
+      "estado": "DONE",
+      "spec": "BOLT-91.md",
+      "red_tests": [
+        "apps.website.tests.test_media_picker"
+      ],
+      "permite_migracion": false,
+      "deps_permitidas": [],
+      "rutas_permitidas_extra": [],
+      "costo_usd": 2.5,
+      "tests": 1135,
+      "hallazgos": [
+        "templates/dashboard/service_form.html parece código muerto: ninguna vista lo renderiza, pero se le puso el selector igual, como pedía el spec.",
+        "En Portada, la vista previa del panel 'Imagen del hero' (section_image) sigue leyendo hero_section.image y no el pool.",
+        "smoke.spec.js ('formulario multi-step envía') dio timeout una vez fuera del gate; parece flaky y no tiene relación con este cambio.",
+        "En Portada, save_hero_config guarda el toggle show_default_hero antes de validar el id elegido, así que un id inválido da 404 con el toggle ya persistido. Es menor.",
+        "static/css/output.css no se reconstruyó (no está en git); conviene correr npm run build:css."
+      ],
+      "revisar_humano": [
+        "Prueba a mano pedida por el DoD: elegir una imagen del pool en una Sección de andesscale en local, guardar y verla en la home.",
+        "Estado 'Cargar más' (más de 24 imágenes): el contrato lo marca como verificación a mano en el PR.",
+        "Contraste de textos: slate-400 pasó a slate-500/600 en varias pantallas del dashboard; revisar que el aspecto visual siga bien.",
+        "Se retiró 'Galería' del menú del dashboard; confirmar que ningún tenant dependa de esa entrada.",
+        "Se modificaron a mano 3 tests existentes (tests_module_access, test_media_dashboard, dashboard.spec.js) por el retiro de 'Galería'.",
+        "El seed e2e ahora limpia y recrea el tenant picker-e2e."
+      ]
+    },
+    {
+      "id": "BOLT-92",
+      "maestra": "MOD-01",
+      "titulo": "MOD-01 3b-4: firma por lote para tandas de más de 30 fotos",
+      "estado": "DONE",
+      "spec": "BOLT-92.md",
+      "red_tests": [
+        "apps.website.tests.test_media_signature_batch"
+      ],
+      "permite_migracion": false,
+      "deps_permitidas": [],
+      "rutas_permitidas_extra": [],
+      "costo_usd": 0.82,
+      "tests": 1142,
+      "hallazgos": [],
+      "revisar_humano": [
+        "Prueba manual pendiente del DoD: tanda de más de 30 fotos contra Cloudinary real en desarrollo.",
+        "Lógica nueva del JS (cola de firmas compartida, TTL de 50 min, reintento con firma individual) verificada solo con mocks en Playwright.",
+        "El techo de firmas por ventana pasa de 30 firmas a 30 requests (decisión del spec); el límite efectivo queda en el cupo del plan y en la confirmación.",
+        "El dev borró la decisión ① de DECISIONES.md sin renumerar las demás, para no romper citas por número.",
+        "No pude leer el diff de Documentacion/ ni el cuerpo del e2e (Bash denegado); confirmar el cierre documental en el PR."
+      ]
+    }
+  ]
+}

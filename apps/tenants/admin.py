@@ -327,7 +327,7 @@ class ClientAdmin(admin.ModelAdmin):
         ('Billing', {
             'classes': ('collapse',),
             'fields': (
-                ('setup_fee_paid', 'monthly_fee'),
+                ('setup_fee_paid', 'custom_renewal_fee'),
                 ('last_payment_date', 'next_payment_due'),
             )
         }),

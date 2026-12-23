@@ -1,13 +1,17 @@
 // MOD-01 parte 2b: uploader de la pantalla Medios (subida múltiple con progreso y video por URL).
 //
-// Flujo por foto (endpoints JSON de la parte 1, sin cambios):
-//   1. POST firma     -> parámetros firmados (403 = sin cupo, 429 = demasiados intentos)
+// Flujo por foto (endpoints JSON de la parte 1):
+//   1. POST firma-lote (hasta 20 firmas por request; así una tanda de más de 30 fotos no agota
+//      el límite de firmas). Las firmas se consumen en orden; el reintento pide una individual
+//      (POST firma). 403 = sin cupo, 429 = demasiados intentos.
 //   2. XHR a Cloudinary (único paso con progreso; fetch no expone el de subida)
 //   3. POST confirmar -> crea el MediaAsset (201 nuevo, 200 ya existía, 403 sin cupo)
 // El servidor es la autoridad del cupo; el navegador solo evita pedir firmas que sabe inútiles.
 // Se carga sin defer en <head> para registrar alpine:init antes de que Alpine arranque.
 document.addEventListener('alpine:init', () => {
   const CONCURRENCY = 3;
+  const BATCH_MAX = 20;
+  const SIGNATURE_TTL = 50 * 60; // segundos; Cloudinary acepta firmas de hasta 1 h
   const MSG_NETWORK = 'Se cortó la conexión';
   const MSG_NO_QUOTA = 'Sin cupo en tu plan';
   const MSG_GENERIC = 'No pudimos subir esta foto.';
@@ -24,12 +28,14 @@ document.addEventListener('alpine:init', () => {
     maxMb: 10,
     formats: [],
     urls: {},
+    signatures: [],
+    signaturePromise: null,
     nextId: 1,
     video: { url: '', busy: false, error: '', notice: '' },
 
     init() {
       const d = this.$el.dataset;
-      this.urls = { sign: d.signUrl, confirm: d.confirmUrl, embed: d.embedUrl };
+      this.urls = { sign: d.signUrl, signBatch: d.signBatchUrl, confirm: d.confirmUrl, embed: d.embedUrl };
       this.remaining = d.remaining === '' ? null : parseInt(d.remaining, 10);
       this.used = parseInt(d.used, 10) || 0;
       this.limit = d.limit === '' ? null : parseInt(d.limit, 10);
@@ -159,6 +165,7 @@ document.addEventListener('alpine:init', () => {
       item.error = '';
       item.progress = 0;
       item.retry = false;
+      item.single = true; // el reintento pide una firma individual
       this.summary = '';
       this.pump();
     },
@@ -171,6 +178,7 @@ document.addEventListener('alpine:init', () => {
         if (item.status === 'waiting') {
           item.status = 'uploading';
           item.progress = 0;
+          item.hasSignature = false;
           active += 1;
           this.upload(item);
         }
@@ -179,10 +187,8 @@ document.addEventListener('alpine:init', () => {
 
     async upload(item) {
       try {
-        const signed = await this.post(this.urls.sign, {});
-        if (signed.status === 403) throw { quota: true };
-        if (!signed.ok) throw { message: signed.data.error || MSG_GENERIC };
-        const cloud = await this.sendToCloudinary(item, signed.data);
+        const signed = await this.signatureFor(item);
+        const cloud = await this.sendToCloudinary(item, signed);
         const confirmed = await this.post(this.urls.confirm, { public_id: cloud.public_id });
         if (confirmed.status === 403) throw { quota: true };
         if (!confirmed.ok) throw { message: confirmed.data.error || MSG_GENERIC };
@@ -218,6 +224,7 @@ document.addEventListener('alpine:init', () => {
           this.revoke(i);
         });
         this.remaining = 0;
+        this.signatures = [];
         return;
       }
       item.status = 'error';
@@ -247,6 +254,44 @@ document.addEventListener('alpine:init', () => {
       }
       this.summary = parts.join(', ');
       if (this.summary) this.live = this.summary;
+    },
+
+    // ---------- Firmas ----------
+    async signatureFor(item) {
+      if (item.single) {
+        item.single = false;
+        const single = await this.post(this.urls.sign, {});
+        if (single.status === 403) throw { quota: true };
+        if (!single.ok) throw { message: single.data.error || MSG_GENERIC };
+        item.hasSignature = true;
+        return single.data;
+      }
+      for (;;) {
+        const cutoff = Date.now() / 1000 - SIGNATURE_TTL;
+        this.signatures = this.signatures.filter((sig) => sig.timestamp > cutoff);
+        if (this.signatures.length) {
+          item.hasSignature = true;
+          return this.signatures.shift();
+        }
+        // Un solo pedido en vuelo: los demás archivos esperan el mismo lote.
+        if (!this.signaturePromise) {
+          this.signaturePromise = this.fetchSignatures().finally(() => { this.signaturePromise = null; });
+        }
+        await this.signaturePromise;
+      }
+    },
+
+    async fetchSignatures() {
+      // Solo los que aún no tienen firma: los que ya subiendo con la suya no cuentan.
+      const pending = this.queue.filter(
+        (i) => i.status === 'waiting' || (i.status === 'uploading' && !i.hasSignature)).length;
+      const count = Math.min(BATCH_MAX, Math.max(pending, 1));
+      const res = await this.post(this.urls.signBatch, { count });
+      if (res.status === 403) throw { quota: true };
+      if (!res.ok) throw { message: res.data.error || MSG_GENERIC };
+      const list = res.data.signatures || [];
+      if (!list.length) throw { quota: true };
+      this.signatures.push(...list);
     },
 
     // ---------- Red ----------

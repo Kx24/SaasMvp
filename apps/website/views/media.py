@@ -13,6 +13,7 @@ import cloudinary.utils
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
@@ -21,8 +22,7 @@ from apps.accounts.decorators import tenant_permission_required
 from apps.core.cloudinary_utils import (
     delete_from_cloudinary,
     get_cloudinary_folder,
-    media_asset_in_use,
-    public_id_in_use,
+    media_usages_map,
 )
 from apps.core.rate_limit import RateLimiter
 from apps.core.tenant_objects import tenant_object_or_404
@@ -34,7 +34,7 @@ from apps.tenants.modules import (
     usage_for,
 )
 
-from ..media import parse_video_url
+from ..media import MediaAssetInUse, delete_media_asset, parse_video_url
 from ..models import MediaAsset
 
 logger = logging.getLogger(__name__)
@@ -42,6 +42,7 @@ logger = logging.getLogger(__name__)
 ALLOWED_FORMATS = ('jpg', 'jpeg', 'png', 'webp', 'heic')
 SIGNATURE_LIMIT = 30
 SIGNATURE_PERIOD = 600
+BATCH_MAX = 20
 
 
 def _error(message, status):
@@ -71,22 +72,8 @@ def _asset_payload(asset):
     }
 
 
-@require_POST
-@tenant_permission_required('edit_content')
-@module_required('media')
-def media_upload_signature(request):
-    client = request.client
-    limiter = RateLimiter(
-        request, scope='media_sign', limit=SIGNATURE_LIMIT, period=SIGNATURE_PERIOD
-    )
-    if limiter.is_exceeded():
-        return _error('Demasiados intentos. Espera unos minutos.', 429)
-    limiter.increment()
-
-    blocked = _limit_error(client)
-    if blocked:
-        return blocked
-
+def _signed_params(client):
+    """Un juego de parámetros firmados; carpeta y public_id los fija el servidor."""
     params = {
         'folder': get_cloudinary_folder(client.slug, 'media'),
         'public_id': uuid.uuid4().hex,
@@ -95,7 +82,7 @@ def media_upload_signature(request):
     }
     config = cloudinary.config()
     signature = cloudinary.utils.api_sign_request(params, config.api_secret)
-    return JsonResponse({
+    return {
         'signature': signature,
         'timestamp': params['timestamp'],
         'api_key': config.api_key,
@@ -104,7 +91,60 @@ def media_upload_signature(request):
         'public_id': params['public_id'],
         'allowed_formats': params['allowed_formats'],
         'upload_url': f'https://api.cloudinary.com/v1_1/{config.cloud_name}/image/upload',
-    })
+    }
+
+
+def _signature_throttled(request):
+    limiter = RateLimiter(
+        request, scope='media_sign', limit=SIGNATURE_LIMIT, period=SIGNATURE_PERIOD
+    )
+    if limiter.is_exceeded():
+        return _error('Demasiados intentos. Espera unos minutos.', 429)
+    limiter.increment()
+    return None
+
+
+@require_POST
+@tenant_permission_required('edit_content')
+@module_required('media')
+def media_upload_signature(request):
+    client = request.client
+    throttled = _signature_throttled(request)
+    if throttled:
+        return throttled
+
+    blocked = _limit_error(client)
+    if blocked:
+        return blocked
+
+    return JsonResponse(_signed_params(client))
+
+
+@require_POST
+@tenant_permission_required('edit_content')
+@module_required('media')
+def media_upload_signature_batch(request):
+    """Hasta ``BATCH_MAX`` firmas en un request; cada request suma 1 al limitador."""
+    client = request.client
+    throttled = _signature_throttled(request)
+    if throttled:
+        return throttled
+
+    try:
+        count = int(request.POST.get('count', ''))
+    except ValueError:
+        count = 0
+    if not 1 <= count <= BATCH_MAX:
+        return _error(f'La cantidad debe estar entre 1 y {BATCH_MAX}.', 400)
+
+    blocked = _limit_error(client)
+    if blocked:
+        return blocked
+
+    limit = limit_for(client, 'media')
+    if limit is not None:
+        count = min(count, max(limit - usage_for(client, 'media'), 0))
+    return JsonResponse({'signatures': [_signed_params(client) for _ in range(count)]})
 
 
 @require_POST
@@ -199,7 +239,11 @@ def dashboard_media(request):
     client = request.client
     used = usage_for(client, 'media')
     limit = limit_for(client, 'media')
-    assets = MediaAsset.objects.filter(client=client, is_active=True).order_by('-created_at')
+    assets = list(
+        MediaAsset.objects.filter(client=client, is_active=True).order_by('-created_at'))
+    usages = media_usages_map(client, [a.pk for a in assets])
+    for asset in assets:
+        asset.usages = usages[asset.pk]
     return render(request, 'dashboard/media.html', {
         'media_assets': assets,
         'media_used': used,
@@ -217,26 +261,44 @@ def dashboard_media(request):
 @module_required('media')
 def media_delete(request, asset_id):
     asset = tenant_object_or_404(request, MediaAsset, id=asset_id)
-    if media_asset_in_use(asset):
+    try:
+        delete_media_asset(asset)
+    except MediaAssetInUse as exc:
         messages.error(
             request,
-            'Está en uso en tu sitio. Quítalo primero de la sección o el servicio '
-            'donde se usa.',
+            f"No se puede borrar: se usa en {' · '.join(exc.usages)}. "
+            'Quítala primero desde ahí.',
         )
         return redirect('dashboard_media')
-    if (
-        asset.kind == MediaAsset.KIND_IMAGE and asset.image
-        and not public_id_in_use(str(asset.image), exclude=(MediaAsset, asset.pk))
-    ):
-        try:
-            # Un "not found" de Cloudinary no lanza: el archivo ya no existe.
-            delete_from_cloudinary(str(asset.image))
-        except Exception:
-            logger.exception('No se pudo borrar %s de Cloudinary', asset.image)
-            messages.error(request, 'No pudimos borrar el archivo. Inténtalo de nuevo.')
-            return redirect('dashboard_media')
-    # La vista ya se encargó de Cloudinary: la señal no debe repetirlo.
-    asset._cloudinary_cleaned = True
-    asset.delete()
+    except Exception:
+        logger.exception('No se pudo borrar %s de Cloudinary', asset.image)
+        messages.error(request, 'No pudimos borrar el archivo. Inténtalo de nuevo.')
+        return redirect('dashboard_media')
     messages.success(request, 'Medio borrado.')
     return redirect('dashboard_media')
+
+
+# ============================================================
+# MOD-01 3b-3: datos del selector de medios (modal con la grilla del pool)
+# ============================================================
+
+POOL_PAGE_SIZE = 24
+
+
+@tenant_permission_required('edit_content')
+@module_required('media')
+def media_pool(request):
+    assets = MediaAsset.objects.filter(
+        client=request.client, kind=MediaAsset.KIND_IMAGE, is_active=True
+    ).order_by('-created_at', '-id')
+    paginator = Paginator(assets, POOL_PAGE_SIZE)
+    page = paginator.get_page(request.GET.get('page'))
+    return JsonResponse({
+        'results': [
+            {'id': a.id, 'thumbnail_url': a.thumbnail_url(),
+             'alt_text': a.alt_text, 'title': a.title}
+            for a in page.object_list
+        ],
+        'has_next': page.has_next(),
+        'page': page.number,
+    })

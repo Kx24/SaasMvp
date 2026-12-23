@@ -92,7 +92,8 @@ class GalleryModuleAccessTests(ModuleAccessBase):
         self.login('owner')
         self.assertEqual(
             self.client.get(self.gallery_urls()['dashboard_gallery'], HTTP_HOST=HOST_A).status_code, 200)
-        self.assertIn(reverse('dashboard_gallery'), self.menu_urls())
+        # BOLT-91: la entrada "Galería" se retiró del menú; la ruta sigue viva.
+        self.assertNotIn(reverse('dashboard_gallery'), self.menu_urls())
 
     def test_otro_tenant_recibe_403_y_no_404_en_modulo_apagado(self):
         self.set_flags(enable_gallery=False)

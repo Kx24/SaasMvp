@@ -59,8 +59,8 @@ class Client(models.Model):
         help_text="Carpeta del tema visual a utilizar"
     )
 
-    # Plan contratado (BIZ-04). Los límites copiados (max_images, max_services)
-    # siguen en Client; que sigan al plan es otra card.
+    # Plan contratado (BIZ-04). Los cupos salen del plan; max_images/max_services
+    # en Client son overrides opcionales (ver effective_max_*).
     plan = models.ForeignKey(
         'orders.Plan',
         on_delete=models.PROTECT,
@@ -78,13 +78,23 @@ class Client(models.Model):
     )
     setup_completed = models.BooleanField(default=False)
     setup_fee_paid = models.BooleanField(default=False)
-    monthly_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    custom_renewal_fee = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True, default=None,
+        help_text="Renovación pactada con el cliente. Vacío = usa el valor del plan",
+    )
     last_payment_date = models.DateField(null=True, blank=True)
     next_payment_due = models.DateField(null=True, blank=True)
     
     # ==================== LÍMITES ====================
-    max_images = models.IntegerField(default=100)
-    max_services = models.IntegerField(default=20)
+    # Overrides opcionales; vacío = usa el valor del plan.
+    max_images = models.IntegerField(
+        null=True, blank=True, default=None,
+        help_text="Vacío = usa el valor del plan",
+    )
+    max_services = models.IntegerField(
+        null=True, blank=True, default=None,
+        help_text="Vacío = usa el valor del plan",
+    )
     
     # ==================== METADATA ====================
     created_at = models.DateTimeField(auto_now_add=True)
@@ -98,6 +108,25 @@ class Client(models.Model):
     
     def __str__(self):
         return f"{self.name} ({self.slug})"
+
+    DEFAULT_MAX_IMAGES = 100
+    DEFAULT_MAX_SERVICES = 20
+
+    def effective_max_images(self):
+        """Override del cliente -> cupo del plan -> constante."""
+        if self.max_images is not None:
+            return self.max_images
+        if self.plan_id:
+            return self.plan.max_images
+        return self.DEFAULT_MAX_IMAGES
+
+    def effective_max_services(self):
+        """Override del cliente -> cupo del plan -> constante."""
+        if self.max_services is not None:
+            return self.max_services
+        if self.plan_id:
+            return self.plan.max_services
+        return self.DEFAULT_MAX_SERVICES
     
     def save(self, *args, **kwargs):
         if not self.slug:

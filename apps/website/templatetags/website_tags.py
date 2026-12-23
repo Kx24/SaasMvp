@@ -73,7 +73,7 @@ def get_services(context):
     return Service.objects.filter(
         client=request.client,
         is_active=True
-    ).order_by('order')
+    ).select_related('image_media').order_by('order')
 
 
 @register.simple_tag(takes_context=True)
@@ -89,7 +89,7 @@ def get_featured_services(context):
         client=request.client,
         is_active=True,
         is_featured=True
-    ).order_by('order')
+    ).select_related('image_media').order_by('order')
 
 
 @register.simple_tag(takes_context=True)

@@ -44,7 +44,10 @@ def svc(i, img, feat):
     return NS(id=i, name='Servicio %s' % i, description='Descripcion %s' % i,
               full_description='Detalle %s' % i, price_text='$%s00' % i, icon='x',
               is_featured=feat,
-              image=NS(url='https://img.test/%s.jpg' % i) if img else None)
+              image=NS(url='https://img.test/%s.jpg' % i) if img else None,
+              # BOLT-90: el template lee por métodos del modelo (pool → campo viejo).
+              has_image=lambda img=img: img,
+              get_image_url=lambda i=i: 'https://img.test/%s.jpg' % i)
 
 
 CASES = {

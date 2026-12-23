@@ -6,7 +6,7 @@
       "id": "BOLT-88",
       "maestra": "BIZ-02",
       "titulo": "BIZ-02: renovación anual por plan, cupos desde el plan y beneficios con respaldo",
-      "estado": "TODO",
+      "estado": "DONE",
       "spec": "BOLT-88.md",
       "red_tests": [
         "apps.tenants.tests_plan_quota",
@@ -15,7 +15,18 @@
       ],
       "permite_migracion": true,
       "deps_permitidas": [],
-      "rutas_permitidas_extra": []
+      "rutas_permitidas_extra": [],
+      "costo_usd": 0.99,
+      "tests": 1085,
+      "hallazgos": [],
+      "revisar_humano": [
+        "Ensayar orders 0005 + tenants 0036 en una rama de Neon (método de CLAUDE.md), leer el informe de uso y comprobar que andesscale queda con max_images = NULL.",
+        "Tras desplegar, correr `python manage.py setup_plans --force` en el shell de Render; pisa lo editado a mano en el admin de Planes.",
+        "La migración 0036 depende de website 0028_media_pool_data, para poder imprimir el informe de uso. Es una decisión del dev que el spec no cubría.",
+        "El informe de uso cuenta servicios e imágenes subidas, sin las importadas (legacy_import). Decisión del dev.",
+        "Textos de beneficios visibles al cliente en /checkout/<plan>/: revisar cómo se leen.",
+        "Correr la suite en Python 3.11 antes de empujar. El dev no lo hizo."
+      ]
     }
   ]
 }

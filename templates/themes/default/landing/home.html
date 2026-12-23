@@ -19,8 +19,8 @@
             
             <!-- Imagen -->
             <div class="relative">
-                {% if about.image %}
-                <img src="{{ about.image.url }}" 
+                {% if about.has_image %}
+                <img src="{{ about.get_about_image_url }}"
                      alt="{{ about.title }}" 
                      class="w-full rounded-2xl shadow-2xl">
                 {% else %}
@@ -86,9 +86,9 @@
             {% for service in services %}
             <div class="group bg-white rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden">
                 
-                {% if service.image %}
+                {% if service.has_image %}
                 <div class="relative h-48 overflow-hidden">
-                    <img src="{{ service.image.url }}" 
+                    <img src="{{ service.get_image_url }}"
                          alt="{{ service.name }}" 
                          class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
@@ -102,7 +102,7 @@
                 {% endif %}
                 
                 <div class="p-6">
-                    {% if not service.image and service.icon %}
+                    {% if not service.has_image and service.icon %}
                     <div class="w-14 h-14 bg-primary/10 rounded-xl flex items-center justify-center mb-4 group-hover:bg-primary group-hover:scale-110 transition-all duration-300">
                         <span class="text-3xl group-hover:text-white transition-colors">{{ service.icon }}</span>
                     </div>

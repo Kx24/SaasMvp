@@ -34,14 +34,14 @@ def home(request):
     sections = Section.objects.filter(
         client=request.client,
         is_active=True
-    ).exclude(section_type='service')
-    
+    ).exclude(section_type='service').select_related('image_media', 'background_media')
+
     # Obtener servicios del modelo Service
     services = Service.objects.filter(
         client=request.client,
         is_active=True
-    ).order_by('order')
-    
+    ).select_related('image_media').order_by('order')
+
     # Organizar secciones por tipo
     sections_dict = {s.section_type: s for s in sections}
     

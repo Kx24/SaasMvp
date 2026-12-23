@@ -44,6 +44,18 @@ MEDIA_EMPTY_TENANT = {
 MEDIA_EMPTY_OWNER = {'username': 'owner-vacio-e2e', 'password': DASHBOARD_OWNER['password']}
 MEDIA_SEED_IMAGES = ('tenants/dash-e2e/media/e2e-foto-1', 'tenants/dash-e2e/media/e2e-foto-2')
 MEDIA_SEED_YOUTUBE_ID = 'dQw4w9WgXcQ'
+# BOLT-91: tenant del selector de medios, aparte para que el borrado de media.spec.js no
+# le cambie el pool. 3 fotos activas (miniatura ficticia, sin red) y una inactiva.
+PICKER_TENANT = {
+    'slug': 'picker-e2e',
+    'name': 'Selector E2E',
+    'domain': 'picker-e2e.localhost',
+    'template': 'themes/default',
+    'primary_color': '#0b5fa5',
+}
+PICKER_OWNER = {'username': 'owner-picker-e2e', 'password': DASHBOARD_OWNER['password']}
+PICKER_VIEWER = {'username': 'viewer-picker-e2e', 'password': DASHBOARD_VIEWER['password']}
+PICKER_IMAGES = tuple(f'tenants/picker-e2e/media/e2e-pick-{n}' for n in (1, 2, 3))
 
 # domain usa *.localhost: todo resolver de SO/browser moderno lo manda a
 # 127.0.0.1 por RFC 6761 sin tocar /etc/hosts (confirmado en Windows con
@@ -93,7 +105,7 @@ class Command(BaseCommand):
                 'seed_e2e_tenants solo corre con DEBUG=True (crea un usuario con '
                 'contraseña de desarrollo): usa --settings=config.settings.e2e.')
 
-        for spec in [*TENANTS, DASHBOARD_TENANT, MEDIA_EMPTY_TENANT]:
+        for spec in [*TENANTS, DASHBOARD_TENANT, MEDIA_EMPTY_TENANT, PICKER_TENANT]:
             client, _ = Client.objects.update_or_create(
                 slug=spec['slug'],
                 defaults={
@@ -158,6 +170,8 @@ class Command(BaseCommand):
                 self._seed_dashboard(client)
             elif spec is MEDIA_EMPTY_TENANT:
                 self._seed_user(client, MEDIA_EMPTY_OWNER, 'owner')
+            elif spec is PICKER_TENANT:
+                self._seed_picker(client)
 
             self.stdout.write(self.style.SUCCESS(f"OK: {spec['slug']} -> {spec['domain']}"))
 
@@ -178,6 +192,27 @@ class Command(BaseCommand):
                 client=client, name='Visita E2E', email='visita@e2e.test',
                 message='Mensaje de prueba E2E')
 
+    def _seed_picker(self, client):
+        self._seed_user(client, PICKER_OWNER, 'owner')
+        self._seed_user(client, PICKER_VIEWER, 'viewer')
+        Section.objects.update_or_create(
+            client=client, section_type='about',
+            defaults={'title': 'Quiénes somos', 'order': 20, 'is_active': True},
+        )
+        inactive = 'tenants/picker-e2e/media/e2e-inactiva'
+        # Estado determinista aunque la DB E2E venga de una corrida anterior: el pool queda
+        # exactamente con estas fotos y las secciones sin imagen elegida (el último test guarda una).
+        MediaAsset.objects.filter(client=client).exclude(
+            image__in=[*PICKER_IMAGES, inactive]).delete()
+        Section.objects.filter(client=client).update(image_media=None, background_media=None)
+        for public_id in PICKER_IMAGES:
+            MediaAsset.objects.get_or_create(
+                client=client, kind=MediaAsset.KIND_IMAGE, image=public_id,
+                defaults={'format': 'jpg', 'alt_text': f'Foto {public_id[-1]}'})
+        MediaAsset.objects.get_or_create(
+            client=client, kind=MediaAsset.KIND_IMAGE, image=inactive,
+            defaults={'format': 'jpg', 'is_active': False})
+
     def _seed_user(self, client, creds, role):
         user, _ = User.objects.get_or_create(username=creds['username'])
         user.set_password(creds['password'])
@@ -192,6 +227,9 @@ class Command(BaseCommand):
             if not MediaAsset.objects.filter(client=client, image=public_id).exists():
                 MediaAsset.objects.create(
                     client=client, kind=MediaAsset.KIND_IMAGE, image=public_id, format='jpg')
+        # La primera foto la usa la sección "Quiénes somos" (ficha "Usada en…").
+        first = MediaAsset.objects.get(client=client, image=MEDIA_SEED_IMAGES[0])
+        Section.objects.filter(client=client, section_type='about').update(image_media=first)
         MediaAsset.objects.get_or_create(
             client=client, kind=MediaAsset.KIND_EMBED, provider='youtube',
             video_id=MEDIA_SEED_YOUTUBE_ID)
