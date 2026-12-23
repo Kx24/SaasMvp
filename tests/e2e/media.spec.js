@@ -190,6 +190,45 @@ async function mockUploads(page, opts = {}) {
 }
 
 test.describe('uploader de medios', () => {
+  // El uploader mandaba X-CSRFToken vacío (this.$el era el input, no la raíz) y Django
+  // respondía 403. Los mocks de arriba no lo veían: aquí se mira la cabecera y un 403 real.
+  test('firma y confirmar viajan con el token', async ({ page }) => {
+    await openMedia(page, '');
+    await mockUploads(page);
+    const tokens = [];
+    page.on('request', (req) => {
+      if (/\/dashboard\/media\/(firma-lote|confirmar)\/$/.test(req.url())) {
+        tokens.push(req.headers()['x-csrftoken'] || '');
+      }
+    });
+    await page.locator('#media-uploader input[type=file]').setInputFiles([photo('uno.png')]);
+    await expect(page.getByText('1 foto subida').first()).toBeVisible();
+    expect(tokens).toHaveLength(2);
+    tokens.forEach((token) => expect(token).not.toBe(''));
+  });
+
+  test('un 403 sin motivo no se muestra como falta de cupo', async ({ page }) => {
+    await openMedia(page, '');
+    await page.route('**/dashboard/media/firma-lote/', (route) => route.fulfill({
+      status: 403, contentType: 'text/html', body: '<h1>Forbidden</h1>',
+    }));
+    await page.locator('#media-uploader input[type=file]').setInputFiles([photo('uno.png')]);
+    await expect(page.getByText('Recarga la página.')).toBeVisible();
+    await expect(page.getByText('Sin cupo en tu plan')).toHaveCount(0);
+  });
+
+  test('video por URL pasa el CSRF del servidor real', async ({ page }) => {
+    await openMedia(page, '');
+    await page.route('https://img.youtube.com/**', png);
+    await page.getByRole('tab', { name: 'Video por URL' }).click();
+    await page.locator('#media-video-url').fill('https://www.youtube.com/watch?v=aqz-KE-bpKQ');
+    const [response] = await Promise.all([
+      page.waitForResponse('**/dashboard/media/embed/'),
+      page.getByRole('button', { name: 'Agregar' }).click(),
+    ]);
+    expect([200, 201]).toContain(response.status());
+  });
+
   test('uploader muestra el cupo restante', async ({ page }) => {
     await openMedia(page, 3);
     const uploader = page.locator('#media-uploader');

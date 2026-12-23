@@ -14,6 +14,9 @@ document.addEventListener('alpine:init', () => {
   const SIGNATURE_TTL = 50 * 60; // segundos; Cloudinary acepta firmas de hasta 1 h
   const MSG_NETWORK = 'Se cortó la conexión';
   const MSG_NO_QUOTA = 'Sin cupo en tu plan';
+  const MSG_FORBIDDEN = 'No pudimos validar tu sesión. Recarga la página.';
+  // El cupo responde 403 con {error}; CSRF y permisos responden 403 en HTML.
+  const forbidden = (res) => (res.data.error ? { quota: true } : { message: MSG_FORBIDDEN });
   const MSG_GENERIC = 'No pudimos subir esta foto.';
 
   Alpine.data('mediaUploader', () => ({
@@ -190,7 +193,7 @@ document.addEventListener('alpine:init', () => {
         const signed = await this.signatureFor(item);
         const cloud = await this.sendToCloudinary(item, signed);
         const confirmed = await this.post(this.urls.confirm, { public_id: cloud.public_id });
-        if (confirmed.status === 403) throw { quota: true };
+        if (confirmed.status === 403) throw forbidden(confirmed);
         if (!confirmed.ok) throw { message: confirmed.data.error || MSG_GENERIC };
         this.onUploaded(item, confirmed);
       } catch (err) {
@@ -261,7 +264,7 @@ document.addEventListener('alpine:init', () => {
       if (item.single) {
         item.single = false;
         const single = await this.post(this.urls.sign, {});
-        if (single.status === 403) throw { quota: true };
+        if (single.status === 403) throw forbidden(single);
         if (!single.ok) throw { message: single.data.error || MSG_GENERIC };
         item.hasSignature = true;
         return single.data;
@@ -287,7 +290,7 @@ document.addEventListener('alpine:init', () => {
         (i) => i.status === 'waiting' || (i.status === 'uploading' && !i.hasSignature)).length;
       const count = Math.min(BATCH_MAX, Math.max(pending, 1));
       const res = await this.post(this.urls.signBatch, { count });
-      if (res.status === 403) throw { quota: true };
+      if (res.status === 403) throw forbidden(res);
       if (!res.ok) throw { message: res.data.error || MSG_GENERIC };
       const list = res.data.signatures || [];
       if (!list.length) throw { quota: true };
@@ -296,7 +299,7 @@ document.addEventListener('alpine:init', () => {
 
     // ---------- Red ----------
     csrfToken() {
-      const input = this.$el.querySelector('input[name="csrfmiddlewaretoken"]');
+      const input = this.$root.querySelector('input[name="csrfmiddlewaretoken"]');
       return input ? input.value : '';
     },
 
