@@ -28,7 +28,7 @@
       "id": "BOLT-96",
       "maestra": "DASH-02",
       "titulo": "DASH-02a: barra inferior en el celular",
-      "estado": "BLOCKED",
+      "estado": "TODO",
       "spec": "BOLT-96.md",
       "red_tests": [
         "apps.accounts.tests_dashboard_bottom_nav"
@@ -36,14 +36,13 @@
       "permite_migracion": false,
       "deps_permitidas": [],
       "rutas_permitidas_extra": [],
-      "motivo": "no puedo correr `npm run build:css` ni `npx playwright test` (piden aprobación en este entorno).",
       "costo_usd": 0.59
     },
     {
       "id": "BOLT-97",
       "maestra": "DASH-02",
       "titulo": "DASH-02b: Publicar e Inicio para el celular",
-      "estado": "BLOCKED",
+      "estado": "TODO",
       "spec": "BOLT-97.md",
       "red_tests": [
         "apps.website.tests.test_dashboard_mobile_layout"
@@ -51,7 +50,6 @@
       "permite_migracion": false,
       "deps_permitidas": [],
       "rutas_permitidas_extra": [],
-      "motivo": "falta compilar `output.css` (`npm run build:css`) y correr Playwright; este entorno denegó node/npm",
       "costo_usd": 0.72
     },
     {

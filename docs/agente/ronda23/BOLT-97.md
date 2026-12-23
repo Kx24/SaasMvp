@@ -31,3 +31,8 @@ la presentación. El token CSRF se lee desde `this.$root` (no volver a `this.$el
 
 ## DoD
 Contrato en verde, e2e de `media.spec.js` intactos y en verde, gate estricto.
+
+## Decisión (desbloqueo, 2026-12-23)
+- **No corras `npm`.** `static/css/output.css` se recompila solo (hay un proceso en modo watch fuera de tu sesión).
+- Playwright: usa exactamente `npx playwright test`, sin `cd` ni prefijos. Si el entorno lo deniega, **no es un bloqueo**: el gate del orquestador lo corre y te devuelve el detalle. Termina con `RESULTADO: LISTO`.
+- Hay trabajo de un intento anterior en `scripts/output/BOLT-97_BLOCKED_1798000206.patch`: léelo y reutiliza lo que sirva (no lo apliques con git).

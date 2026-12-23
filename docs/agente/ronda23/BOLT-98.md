@@ -29,3 +29,7 @@ otro tenant; más las filas e2e en `tests/e2e/media.spec.js`.
 
 ## DoD
 Contrato en verde, gate estricto.
+
+## Decisión (desbloqueo, 2026-12-23)
+- **No corras `npm`.** `static/css/output.css` se recompila solo (hay un proceso en modo watch fuera de tu sesión).
+- Playwright: usa exactamente `npx playwright test`, sin `cd` ni prefijos. Si el entorno lo deniega, **no es un bloqueo**: el gate del orquestador lo corre y te devuelve el detalle. Termina con `RESULTADO: LISTO`.
