@@ -1,0 +1,58 @@
+{
+  "ronda": 23,
+  "rama": "agent/ronda23",
+  "cards": [
+    {
+      "id": "BOLT-95",
+      "maestra": "OPS-07",
+      "titulo": "OPS-07: medir cada petición y atender varias a la vez",
+      "estado": "TODO",
+      "spec": "BOLT-95.md",
+      "red_tests": [
+        "apps.core.tests.test_request_timing"
+      ],
+      "permite_migracion": false,
+      "deps_permitidas": [],
+      "rutas_permitidas_extra": []
+    },
+    {
+      "id": "BOLT-96",
+      "maestra": "DASH-02",
+      "titulo": "DASH-02a: barra inferior en el celular",
+      "estado": "TODO",
+      "spec": "BOLT-96.md",
+      "red_tests": [
+        "apps.accounts.tests_dashboard_bottom_nav"
+      ],
+      "permite_migracion": false,
+      "deps_permitidas": [],
+      "rutas_permitidas_extra": []
+    },
+    {
+      "id": "BOLT-97",
+      "maestra": "DASH-02",
+      "titulo": "DASH-02b: Publicar e Inicio para el celular",
+      "estado": "TODO",
+      "spec": "BOLT-97.md",
+      "red_tests": [
+        "apps.website.tests.test_dashboard_mobile_layout"
+      ],
+      "permite_migracion": false,
+      "deps_permitidas": [],
+      "rutas_permitidas_extra": []
+    },
+    {
+      "id": "BOLT-98",
+      "maestra": "MOD-01",
+      "titulo": "MOD-01: explicar en la foto por qué no se puede borrar",
+      "estado": "TODO",
+      "spec": "BOLT-98.md",
+      "red_tests": [
+        "apps.website.tests.test_media_usage_links"
+      ],
+      "permite_migracion": false,
+      "deps_permitidas": [],
+      "rutas_permitidas_extra": []
+    }
+  ]
+}
