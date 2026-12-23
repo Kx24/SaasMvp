@@ -6,7 +6,7 @@ Rama `agent/ronda23` · generado por `orchestrate.py` (no editar a mano).
 |---|---|---|---|---|---|
 | `BOLT-95` | `OPS-07` | OPS-07: medir cada petición y atender varias a la vez | ✅ DONE | 1175 | 0.73 |
 | `BOLT-96` | `DASH-02` | DASH-02a: barra inferior en el celular | ⛔ BLOCKED |  | 0.59 |
-| `BOLT-97` | `DASH-02` | DASH-02b: Publicar e Inicio para el celular | ⏳ TODO |  |  |
+| `BOLT-97` | `DASH-02` | DASH-02b: Publicar e Inicio para el celular | ⛔ BLOCKED |  | 0.72 |
 | `BOLT-98` | `MOD-01` | MOD-01: explicar en la foto por qué no se puede borrar | ⏳ TODO |  |  |
 
 ## Revisar a mano en el PR
@@ -19,3 +19,4 @@ Rama `agent/ronda23` · generado por `orchestrate.py` (no editar a mano).
 ## Pendiente de tu decisión
 
 - `BOLT-96` (BLOCKED): no puedo correr `npm run build:css` ni `npx playwright test` (piden aprobación en este entorno).
+- `BOLT-97` (BLOCKED): falta compilar `output.css` (`npm run build:css`) y correr Playwright; este entorno denegó node/npm
