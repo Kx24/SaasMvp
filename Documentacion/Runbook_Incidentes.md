@@ -79,6 +79,19 @@ Además: si la clave está en un commit, revocarla basta; reescribir el historia
 4. Si el rollback de código no basta porque la migración ya corrió, no reviertas la base a ciegas: ve a 2c.
 5. Verifica el dominio principal y un tenant de cliente tras el rollback.
 
+### 2d-bis. Sitio lento (medición por petición, `OPS-07`)
+
+Cada petición (menos `/health/`, `/static/` y `/media/`) deja una línea en los logs de Render (logger `apps.core.request_timing`):
+
+```
+[INFO] request method=POST route=accounts/login/ status=302 total_ms=1480 db_ms=1210 queries=9
+```
+
+- `route` es el **patrón** de la URL, nunca la ruta real (hay tokens en reset de contraseña y onboarding); `-` si no resolvió a ninguna vista. No se registra query string, cuerpo, IP, usuario ni correo.
+- `total_ms` es la petición completa; `db_ms` el tiempo en consultas; `queries` su cantidad. Si `db_ms` ≈ `total_ms` y es una sola petición lenta tras un rato sin tráfico, apunta a Neon despertando; si `db_ms` es bajo, el tiempo se va en la app o en el servicio.
+- Las que superan `SLOW_REQUEST_MS` (default 2000, env var en Render) salen como `[WARNING]`: en Render → Logs, filtra por `WARNING request` o `total_ms`.
+- Concurrencia: `gunicorn.conf.py` usa `gthread` con `WEB_CONCURRENCY` workers (default 1) y `GUNICORN_THREADS` hilos (default 4).
+
 ### 2e. Correo o dominio comprometido (Zoho, DNS)
 
 **Señales:** correos enviados que nadie escribió; rebotes inesperados; el dominio apunta a otra IP o muestra otro sitio; registros DNS cambiados; avisos de Zoho o del registrador.

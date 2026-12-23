@@ -6,14 +6,23 @@
       "id": "BOLT-95",
       "maestra": "OPS-07",
       "titulo": "OPS-07: medir cada petición y atender varias a la vez",
-      "estado": "TODO",
+      "estado": "DONE",
       "spec": "BOLT-95.md",
       "red_tests": [
         "apps.core.tests.test_request_timing"
       ],
       "permite_migracion": false,
       "deps_permitidas": [],
-      "rutas_permitidas_extra": []
+      "rutas_permitidas_extra": [],
+      "costo_usd": 0.73,
+      "tests": 1175,
+      "hallazgos": [],
+      "revisar_humano": [
+        "Con gthread cada hilo abre su propia conexión a Neon (conn_max_age=600): con 4 hilos y WEB_CONCURRENCY=1 son hasta 4 conexiones. Confirmar que cabe en el límite del plan de Neon.",
+        "El test del token de reset usa una ruta '/reset/uidb64/<token>/' que probablemente no resuelve (route='-'). Prueba que no se filtra la ruta real, pero no ejercita la URL real de reset de contraseña. Conviene comprobar en logs de Render que sale el patrón y no el token.",
+        "SLOW_REQUEST_MS se lee de la variable de entorno en cada petición. No hace falta crearla en Render (default 2000).",
+        "El dev usó el nombre 'OPS-07 (medición)' en el histórico porque OPS-07 ya existía. Revisar los textos del kanban y del runbook."
+      ]
     },
     {
       "id": "BOLT-96",
