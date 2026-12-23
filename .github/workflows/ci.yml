@@ -62,4 +62,6 @@ jobs:
         run: pip install pip-audit
 
       - name: Auditoría de dependencias
-        run: python -m pip_audit -r requirements.txt
+        # CVE-2026-137940 (Pillow, ImageMath): sin versión corregida y la app no usa
+        # ImageMath. Quitar la excepción al subir Pillow (ver SEGURIDAD.md).
+        run: python -m pip_audit -r requirements.txt --ignore-vuln CVE-2026-137940
