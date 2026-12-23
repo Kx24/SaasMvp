@@ -226,6 +226,42 @@ Slots por variante (solo fijan parámetros): `components/slots/hero_ctas_default
 compartido). Equivalencia de HTML: `apps/core/tests/test_component_hero_ctas.py` +
 `apps/core/tests/fixtures/hero_*.html`.
 
+### Selector de medios (`components/dashboard/media_picker.html`, BOLT-91 / MOD-01 3b-3)
+
+Componente **del dashboard** (no de los temas públicos): botón "Elegir de Medios" + modal con la
+grilla del pool de imágenes del tenant. Va dentro del `<form>` existente; el id elegido viaja en
+un `<input type="hidden">` y se guarda con el "Guardar" de siempre.
+
+```django
+{% load static %}
+{% block extra_head %}<script src="{% static 'js/dashboard/media_picker.js' %}"></script>{% endblock %}  {# sin defer #}
+{% include 'components/dashboard/media_picker.html' with field='image_media_id' uid='image' file_input='image-upload' title='Elegir imagen del servicio' %}
+```
+
+| Parámetro | Obligatorio | Qué hace |
+|---|---|---|
+| `field` | sí | Nombre del input oculto: `image_media_id` o `background_media_id`. La vista lo lee con `picked_pool_image(request, field)` (404 si es de otro tenant, embed, inactiva o no numérico). |
+| `uid` | sí | Sufijo para los ids de la instancia (`aria-labelledby`); una pantalla puede tener varias (imagen y fondo). |
+| `title` | no | Título del modal. |
+| `file_input` | no | Id del `<input type="file">` viejo: subir un archivo descarta la elección y elegir del pool vacía el input. |
+
+- No pinta nada sin la variable de contexto `media_picker` (módulo `media` activo + permiso `edit_content`; la pone `dashboard_menu`).
+- **Estados:** cargando (8 tarjetas esqueleto, "Usar esta imagen" deshabilitado), vacío ("Aún no tienes imágenes en Medios" + "Ir a Medios"), error ("No pudimos cargar tus imágenes" + "Reintentar"), elegida (borde y check, `aria-pressed`), "Cargar más" si hay otra página; tras confirmar, la vista previa dice "Se guardará al pulsar Guardar".
+- **Responsive:** 375 px = pantalla completa, 3 columnas, botones fijos abajo; ≥ 1024 px = modal centrado `max-w-3xl`, 5 columnas.
+- **Teclado:** `role="dialog"`, `aria-modal`, foco atrapado a mano (sin plugin de Alpine, compatible con la CSP), Escape cierra y el foco vuelve al botón.
+- **Marca:** solo tokens (`primary`, `primary-a11y`); datos de `GET /dashboard/media/pool/?page=N` (24 por página).
+
+### Menú del dashboard por grupos desde el registro (`DASH-01`)
+
+El menú lateral no se escribe a mano: `dashboard_menu` (`apps/accounts/context_processors.py`) arma `dash_menu` con las `MenuEntry` de `apps/tenants/modules.py`, agrupadas por tarea.
+
+- **Grupos fijos y ordenados** (`MENU_GROUPS`): `inicio`, `publicar`, `mensajes`, `mi_sitio`, `ajustes`. `dash_menu` es una lista de `{key, label, entries, direct}`; un grupo sin entradas visibles para el rol (módulo apagado o sin permiso) no aparece.
+- **Agregar una entrada:** declarar `MenuEntry(label, url_name, icon, permission, order, group, active_for=())` en el `menu` de su módulo. Elegir el `group`; el `order` solo ordena dentro del grupo. No tocar `base.html`.
+- **Rutas hijas:** las pantallas que cuelgan de una entrada (p. ej. `edit_section_dashboard` bajo Secciones) van en `active_for`; `base.html` marca `aria-current="page"` y `.active` con `url_name in entry.match_names`.
+- **Render:** `inicio`, `publicar` y `mensajes` con una sola entrada son un enlace directo con el rótulo del grupo; `mi_sitio` y `ajustes` (y cualquier grupo con varias) son rótulo `<p id="menu-group-…">` + `<ul aria-labelledby>`.
+- **Encabezado:** el `{% block page_title %}` es el único `<h1>` de la pantalla, visible también en móvil; el subtítulo solo en escritorio.
+- **Móvil:** botón "Abrir menú" (`aria-label`, `aria-expanded`), cajón lateral; Escape o el fondo lo cierran y el foco vuelve al botón (Alpine core, sin plugins).
+
 ## 3. Dónde se aplica esto
 
 `#RC-09` (landing de Rancho Cachimba por componente, sección por sección) es

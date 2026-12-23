@@ -61,13 +61,20 @@ class Plan(models.Model):
         help_text="Precio en CLP (pago único inicial)"
     )
     
-    # Precio de renovación (para futuro modelo de suscripción)
-    renewal_price = models.DecimalField(
+    # Renovación anual (tarifario base interno, sin cobro automático)
+    renewal_price_installments = models.DecimalField(
         max_digits=10,
         decimal_places=0,
         validators=[MinValueValidator(Decimal('0'))],
         default=Decimal('0'),
-        help_text="Precio mensual de renovación (futuro)"
+        help_text="Renovación anual en 2 o 3 cuotas manuales (CLP/año)"
+    )
+    renewal_price_upfront = models.DecimalField(
+        max_digits=10,
+        decimal_places=0,
+        validators=[MinValueValidator(Decimal('0'))],
+        default=Decimal('0'),
+        help_text="Renovación anual en un solo pago, con descuento (CLP/año)"
     )
     
     # ==================== DESCRIPCIÓN ====================

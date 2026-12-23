@@ -2,8 +2,8 @@
 {% load static %}
 
 {% block title %}Medios{% endblock %}
-{% block page_title %}Medios{% endblock %}
-{% block page_subtitle %}Las fotos y videos de tu sitio, en un solo lugar{% endblock %}
+{% block page_title %}Publicar{% endblock %}
+{% block page_subtitle %}Tus fotos y videos{% endblock %}
 
 {% block extra_head %}
 {% if dash_perms.edit_content %}
@@ -16,6 +16,7 @@
 {% if dash_perms.edit_content %}
 <div id="media-uploader" class="mb-6" x-data="mediaUploader"
      data-sign-url="{% url 'media_upload_signature' %}"
+     data-sign-batch-url="{% url 'media_upload_signature_batch' %}"
      data-confirm-url="{% url 'media_upload_confirm' %}"
      data-embed-url="{% url 'media_embed_add' %}"
      data-remaining="{{ media_remaining|default_if_none:'' }}"

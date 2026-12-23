@@ -52,8 +52,8 @@ test.describe('dashboard', () => {
     const links = await page.locator('aside nav a.nav-item').evaluateAll((els) =>
       els.map((a) => ({ label: a.textContent.trim(), href: a.getAttribute('href') })));
     const labels = links.map((l) => l.label);
-    // Inicio, Marca, Portada, Secciones, Galería y Mensajes (galería activa en dash-e2e).
-    for (const expected of ['Inicio', 'Marca', 'Portada', 'Secciones', 'Medios', 'Galería', 'Mensajes']) {
+    // DASH-01: Inicio, Publicar, Mensajes, Mi sitio (Portada, Secciones) y Ajustes (Marca).
+    for (const expected of ['Inicio', 'Publicar', 'Mensajes', 'Portada', 'Secciones', 'Marca']) {
       expect(labels.some((l) => l.startsWith(expected)), `falta ${expected} en ${labels}`).toBe(true);
     }
 
@@ -94,6 +94,33 @@ test.describe('dashboard', () => {
   test('a11y: pantalla de secciones sin violaciones WCAG2A/AA', async ({ page }) => {
     await login(page);
     await page.goto(`${ORIGIN}/dashboard/sections/`);
+    const summary = await axeSummary(page);
+    expect(summary, JSON.stringify(summary, null, 2)).toEqual([]);
+  });
+
+  test('a11y: mensajes y marca sin violaciones WCAG2A/AA', async ({ page }) => {
+    await login(page);
+    for (const path of ['/dashboard/contacts/', '/dashboard/branding/']) {
+      await page.goto(`${ORIGIN}${path}`);
+      const summary = await axeSummary(page);
+      expect(summary, `${path} ${JSON.stringify(summary, null, 2)}`).toEqual([]);
+    }
+  });
+
+  // DASH-10: sin scroll horizontal en móvil.
+  for (const [name, path] of [['inicio', '/dashboard/'], ['mensajes', '/dashboard/contacts/']]) {
+    test(`${name} sin scroll horizontal a 375 px`, async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 812 });
+      await login(page);
+      await page.goto(`${ORIGIN}${path}`);
+      const width = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(width).toBeLessThanOrEqual(375);
+    });
+  }
+
+  test('a11y: marca sin violaciones WCAG2A/AA', async ({ page }) => {
+    await login(page);
+    await page.goto(`${ORIGIN}/dashboard/branding/`);
     const summary = await axeSummary(page);
     expect(summary, JSON.stringify(summary, null, 2)).toEqual([]);
   });

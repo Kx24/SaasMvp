@@ -28,6 +28,8 @@
 | Privacidad | Páginas `/privacidad/` (cliente y plataforma) con versión vigente; consentimiento no pre-marcado en contacto y checkout, con fecha, versión e IP (`LEY-01`) | ver §3.2 |
 | Atajos de desarrollo | `?tenant=<slug>` solo funciona con `DEBUG=True` | `apps/tenants/middleware.py::_detect_tenant` |
 
+**Excepción de `pip-audit` (2026-12-22):** la CI ignora `CVE-2026-137940` (Pillow 13.0.0: caída del proceso al dividir con `ImageMath`). No hay versión corregida y la app no usa `ImageMath`. Quitar el `--ignore-vuln` de `ci.yml` cuando Pillow publique el parche.
+
 ### 1.1 Segundo factor en `/superadmin/` (`SEC-13`)
 
 Aplica a todo usuario `is_staff`. No hay alta por pantalla: la inscripción es solo por comando.

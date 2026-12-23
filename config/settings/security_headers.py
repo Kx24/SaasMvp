@@ -88,7 +88,6 @@ CONTENT_SECURITY_POLICY = {
 # corre el mismo riesgo que la CSP de checkout de arriba.
 PERMISSIONS_POLICY = {
     "accelerometer": [],
-    "ambient-light-sensor": [],
     "camera": [],
     "display-capture": [],
     "encrypted-media": [],

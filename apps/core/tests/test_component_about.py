@@ -40,7 +40,10 @@ def fake_about(with_image):
     return SimpleNamespace(
         is_active=True, title='Quienes somos', subtitle='Un subtitulo',
         description='Linea uno\n\nLinea dos',
-        image=SimpleNamespace(url='https://img.test/a.jpg') if with_image else None)
+        image=SimpleNamespace(url='https://img.test/a.jpg') if with_image else None,
+        # BOLT-90: el template lee por métodos del modelo (pool → campo viejo).
+        has_image=lambda: with_image,
+        get_about_image_url=lambda: 'https://img.test/a.jpg')
 
 
 def render_about(theme, with_image):

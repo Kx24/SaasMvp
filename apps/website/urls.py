@@ -63,7 +63,10 @@ urlpatterns = [
     path('dashboard/media/', views.dashboard_media, name='dashboard_media'),
     path('dashboard/media/<int:asset_id>/borrar/', views.media_delete, name='media_delete'),
     path('dashboard/media/firma/', views.media_upload_signature, name='media_upload_signature'),
+    path('dashboard/media/firma-lote/', views.media_upload_signature_batch,
+         name='media_upload_signature_batch'),
     path('dashboard/media/confirmar/', views.media_upload_confirm, name='media_upload_confirm'),
+    path('dashboard/media/pool/', views.media_pool, name='media_pool'),
     path('dashboard/media/embed/', views.media_embed_add, name='media_embed_add'),
 
 ]

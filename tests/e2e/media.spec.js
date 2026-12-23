@@ -48,6 +48,42 @@ test.describe('medios', () => {
     await expect(page.locator('#media-uploader')).toHaveCount(0);
   });
 
+  // ---------- MOD-01 3b-1: "Usada en…" (seed: la primera foto la usa "Quiénes somos") ----------
+  test('medios: ficha sin uso no muestra "Usada en"', async ({ page }) => {
+    await login(page, DASH, OWNER);
+    const tiles = page.locator('main ul > li');
+    const free = tiles.filter({ hasNotText: 'Usada en' });
+    await expect(free).toHaveCount(2); // foto sin uso + video
+    await expect(page.getByText('Usada en:')).toHaveCount(1);
+  });
+
+  test('medios: ficha en uso dice dónde se usa', async ({ page }) => {
+    await login(page, DASH, OWNER);
+    const line = page.getByText('Usada en: Sección «Quiénes somos»');
+    await expect(line).toBeVisible();
+    await expect(line).toHaveAttribute('title', 'Usada en: Sección «Quiénes somos»');
+    for (const size of [{ width: 375, height: 800 }, { width: 1280, height: 800 }]) {
+      await page.setViewportSize(size);
+      await expect(line).toBeVisible();
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+      expect(overflow, `scroll horizontal a ${size.width}px`).toBe(false);
+    }
+  });
+
+  test('medios: borrar un medio en uso explica dónde se usa', async ({ page }) => {
+    await login(page, DASH, OWNER);
+    const tiles = page.locator('main ul > li');
+    const before = await tiles.count();
+    const used = tiles.filter({ hasText: 'Usada en' });
+    page.on('dialog', (d) => d.accept());
+    await used.getByRole('button', { name: /Borrar/ }).click({ force: true });
+    await expect(page.getByText(
+      'No se puede borrar: se usa en Sección «Quiénes somos». Quítala primero desde ahí.'))
+      .toBeVisible();
+    await expect(tiles).toHaveCount(before);
+  });
+
   test('borrar un medio pide confirmación y lo quita', async ({ page }) => {
     await login(page, DASH, OWNER);
     const tiles = page.locator('main ul > li');
@@ -99,7 +135,7 @@ async function openMedia(page, remaining) {
 
 // Simula firma, Cloudinary, confirmar y miniaturas. `state` expone contadores.
 async function mockUploads(page, opts = {}) {
-  const state = { signs: 0, uploads: 0, confirms: 0, inFlight: 0, maxInFlight: 0 };
+  const state = { signs: 0, batches: 0, maxBatch: 0, uploads: 0, confirms: 0, inFlight: 0, maxInFlight: 0 };
   await page.route('**/dashboard/media/firma/', (route) => {
     state.signs += 1;
     return json(route, 200, {
@@ -108,6 +144,25 @@ async function mockUploads(page, opts = {}) {
       allowed_formats: 'jpg,jpeg,png,webp,heic',
       upload_url: 'https://api.cloudinary.com/v1_1/demo/image/upload',
     });
+  });
+  await page.route('**/dashboard/media/firma-lote/', (route) => {
+    const count = parseInt(new URLSearchParams(route.request().postData() || '').get('count'), 10);
+    state.batches += 1;
+    state.maxBatch = Math.max(state.maxBatch, count);
+    if (opts.maxSigns !== undefined && state.signs >= opts.maxSigns) {
+      return json(route, 403, { error: 'Llegaste al tope de tu plan.' });
+    }
+    const signatures = [];
+    for (let i = 0; i < count; i += 1) {
+      state.signs += 1;
+      signatures.push({
+        signature: 'sig', timestamp: Math.floor(Date.now() / 1000), api_key: 'key', cloud_name: 'demo',
+        folder: 'tenants/dash-e2e/media', public_id: `id${state.signs}`,
+        allowed_formats: 'jpg,jpeg,png,webp,heic',
+        upload_url: 'https://api.cloudinary.com/v1_1/demo/image/upload',
+      });
+    }
+    return json(route, 200, { signatures });
   });
   await page.route('https://api.cloudinary.com/**', async (route) => {
     if (route.request().method() === 'OPTIONS') {
@@ -183,6 +238,21 @@ test.describe('uploader de medios', () => {
     await expect(page.locator('#media-uploader').getByText('Sin cupo en tu plan', { exact: true })).toHaveCount(5);
     await expect(tiles).toHaveCount(before + 3);
     expect(state.signs).toBe(3);
+  });
+
+  test('subida de una tanda mayor a 30 no se corta', async ({ page }) => {
+    const state = await mockUploads(page);
+    await openMedia(page, '');
+    const tiles = page.locator('#media-grid > li');
+    const before = await tiles.count();
+    await page.locator('#media-uploader input[type=file]').setInputFiles(
+      Array.from({ length: 35 }, (_, n) => photo(`foto-${n + 1}.png`)));
+    await expect(page.getByText('35 fotos subidas').first()).toBeVisible({ timeout: 30000 });
+    await expect(tiles).toHaveCount(before + 35);
+    await expect(page.locator('#media-uploader').getByText('Demasiados intentos')).toHaveCount(0);
+    expect(state.signs).toBe(35);
+    expect(state.batches).toBeLessThanOrEqual(3);
+    expect(state.maxBatch).toBeLessThanOrEqual(20);
   });
 
   test('error de un archivo no detiene la tanda y permite reintentar', async ({ page }) => {

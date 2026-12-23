@@ -1,8 +1,8 @@
 {
   "coverage": {
-    "orders": 92.41,
+    "orders": 92.83,
     "tenants_core": 100.0,
-    "total": 91.14
+    "total": 91.74
   },
   "bandit_medium_high": 0
 }

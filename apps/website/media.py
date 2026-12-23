@@ -4,6 +4,8 @@ from urllib.parse import parse_qs, urlparse
 
 from django.core.exceptions import ValidationError
 
+from apps.core.cloudinary_utils import media_asset_usages, release_cloudinary_file
+
 _YOUTUBE_ID = re.compile(r'^[A-Za-z0-9_-]{11}$')
 _VIMEO_ID = re.compile(r'^[0-9]+$')
 _YOUTUBE_HOSTS = {'youtube.com', 'www.youtube.com', 'm.youtube.com'}
@@ -67,3 +69,26 @@ def parse_video_url(url):
     if provider == 'vimeo' and candidate and _VIMEO_ID.match(candidate):
         return provider, candidate
     raise ValidationError(_MENSAJE)
+
+
+class MediaAssetInUse(Exception):
+    """El medio sigue en uso; ``usages`` lista dónde (etiquetas para el cliente)."""
+
+    def __init__(self, usages):
+        super().__init__(', '.join(usages))
+        self.usages = usages
+
+
+def delete_media_asset(asset):
+    """Único camino para borrar un ``MediaAsset``.
+
+    Lanza ``MediaAssetInUse`` si algo lo usa. Si Cloudinary falla, la excepción
+    sube y la fila se conserva (el borrado se puede reintentar).
+    """
+    usages = media_asset_usages(asset)
+    if usages:
+        raise MediaAssetInUse(usages)
+    if asset.kind == asset.KIND_IMAGE and asset.image:
+        release_cloudinary_file(
+            str(asset.image), exclude=(type(asset), asset.pk), raise_on_error=True)
+    asset.delete()

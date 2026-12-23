@@ -6,13 +6,14 @@ from django.http import JsonResponse
 from django.shortcuts import redirect
 
 from apps.accounts.decorators import tenant_permission_required
+from apps.core.cloudinary_utils import release_cloudinary_file
 from apps.core.template_resolver import render_tenant_template
 from apps.core.tenant_objects import tenant_object_or_404
 from apps.tenants.modules import ModuleLimitReached, check_limit, is_enabled, limit_for
 
 from ..forms import ServiceForm
 from ..models import GalleryItem, Service
-from ._shared import _image_upload_ok
+from ._shared import _image_upload_ok, picked_pool_image
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +33,7 @@ def create_service_dashboard(request):
     if request.method == 'POST':
         form = ServiceForm(request.POST)
         if form.is_valid():
+            picked = picked_pool_image(request, 'image_media_id')
             service = form.save(commit=False)
             service.client = request.client
 
@@ -50,6 +52,8 @@ def create_service_dashboard(request):
                 except Exception as e:
                     logger.error(f"[Service] Error subiendo imagen a Cloudinary: {e}")
                     messages.error(request, 'Error al subir la imagen. El servicio fue creado sin imagen.')
+            elif picked:
+                service.image_media = picked
 
             service.save()
             messages.success(request, f'Servicio "{service.name}" creado correctamente')
@@ -73,16 +77,16 @@ def edit_service_dashboard(request, service_id):
         # Excluimos 'image' del form para manejarlo manualmente (evita bug con TemporaryUploadedFile en Cloudinary)
         form = ServiceForm(request.POST, instance=service)
         if form.is_valid():
+            picked = picked_pool_image(request, 'image_media_id')
             service = form.save(commit=False)
+            old_image = str(service.image) if service.image else ''
+            release_old = False
 
             # --- Eliminar imagen ---
-            if request.POST.get('clear_image') and service.image:
-                try:
-                    import cloudinary.uploader
-                    cloudinary.uploader.destroy(str(service.image))
-                except Exception as e:
-                    logger.warning(f"[Service] No se pudo eliminar imagen de Cloudinary: {e}")
+            if request.POST.get('clear_image') and (service.image or service.image_media_id):
                 service.image = None
+                service.image_media = None
+                release_old = True
 
             # --- Subir nueva imagen ---
             elif 'image' in request.FILES and _image_upload_ok(request, request.FILES['image']):
@@ -96,11 +100,21 @@ def edit_service_dashboard(request, service_id):
                         resource_type="image"
                     )
                     service.image = result['public_id']
+                    service.image_media = None
+                    release_old = bool(old_image)
                 except Exception as e:
                     logger.error(f"[Service] Error subiendo imagen a Cloudinary: {e}")
                     messages.error(request, 'Error al subir la imagen. Los demás cambios sí fueron guardados.')
 
+            # --- Elegir del pool (una sola fuente: se libera el campo viejo) ---
+            elif picked:
+                service.image_media = picked
+                service.image = None
+                release_old = bool(old_image)
+
             service.save()
+            if release_old:
+                release_cloudinary_file(old_image, exclude=(Service, service.pk))
             messages.success(request, f'Servicio "{service.name}" actualizado correctamente')
             return redirect('dashboard_sections')
     else:

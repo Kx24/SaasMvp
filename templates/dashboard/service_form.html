@@ -1,6 +1,14 @@
 {% extends 'dashboard/base.html' %}
 
+{% load static %}
 {% block title %}{{ action }} Servicio{% endblock %}
+
+{% block extra_head %}
+{% if media_picker %}
+{# Sin defer: su alpine:init debe registrarse antes de que Alpine arranque. #}
+<script src="{% static 'js/dashboard/media_picker.js' %}"></script>
+{% endif %}
+{% endblock %}
 
 {% block content %}
 <div class="max-w-4xl">
@@ -91,6 +99,9 @@
                            name="image" 
                            accept="image/*"
                            class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white">
+                    <div class="mt-2">
+                        {% include 'components/dashboard/media_picker.html' with field='image_media_id' uid='image' title='Elegir imagen del servicio' %}
+                    </div>
                     <p class="mt-1 text-sm text-gray-500">
                         Formatos: JPG, PNG, WebP. Tamaño recomendado: 800x600px
                     </p>

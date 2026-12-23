@@ -19,6 +19,13 @@
     </span>
     {% endif %}
 
+    {% if asset.usages %}
+    {% with usages_text=asset.usages|join:" · " %}
+    <p class="absolute inset-x-0 bottom-0 px-2 py-1 bg-white/90 text-xs text-slate-500 truncate"
+       title="Usada en: {{ usages_text }}">Usada en: {{ usages_text }}</p>
+    {% endwith %}
+    {% endif %}
+
     {% if dash_perms.delete_content %}
     <form method="post" action="{% url 'media_delete' asset.id %}"
           onsubmit="return confirm('¿Borrar este medio? No se puede deshacer.');"

@@ -12,6 +12,17 @@ from dataclasses import dataclass
 
 from django.http import Http404
 
+# DASH-01: grupos del menú por tareas, en el orden en que se muestran.
+MENU_GROUPS = (
+    ('inicio', 'Inicio'),
+    ('publicar', 'Publicar'),
+    ('mensajes', 'Mensajes'),
+    ('mi_sitio', 'Mi sitio'),
+    ('ajustes', 'Ajustes'),
+)
+# Grupos que, con una sola entrada, se muestran como enlace directo con el rótulo del grupo.
+DIRECT_MENU_GROUPS = frozenset({'inicio', 'publicar', 'mensajes'})
+
 
 @dataclass(frozen=True)
 class MenuEntry:
@@ -20,6 +31,12 @@ class MenuEntry:
     icon: str
     permission: str  # clave de apps.accounts.permissions.DASHBOARD_PERMISSIONS
     order: int
+    group: str = 'mi_sitio'  # clave de MENU_GROUPS
+    active_for: tuple[str, ...] = ()  # rutas hijas que también marcan esta entrada
+
+    @property
+    def match_names(self):
+        return (self.url_name, *self.active_for)
 
 
 @dataclass(frozen=True)
@@ -56,10 +73,15 @@ MODULES = (
             'gallery_item_toggle',
         ),
         menu=(
-            MenuEntry('Inicio', 'dashboard', 'home', 'view_dashboard', 10),
-            MenuEntry('Marca', 'dashboard_branding', 'palette', 'manage_branding', 20),
-            MenuEntry('Portada', 'dashboard_portada', 'image', 'edit_content', 30),
-            MenuEntry('Secciones', 'dashboard_sections', 'layout', 'edit_content', 40),
+            MenuEntry('Inicio', 'dashboard', 'home', 'view_dashboard', 10, 'inicio'),
+            MenuEntry('Marca', 'dashboard_branding', 'palette', 'manage_branding', 20, 'ajustes'),
+            MenuEntry('Portada', 'dashboard_portada', 'image', 'edit_content', 30, 'mi_sitio'),
+            MenuEntry(
+                'Secciones', 'dashboard_sections', 'layout', 'edit_content', 40, 'mi_sitio',
+                active_for=(
+                    'edit_section_dashboard', 'create_service', 'edit_service_dashboard',
+                ),
+            ),
         ),
     ),
     Module(
@@ -89,9 +111,7 @@ MODULES = (
         url_names=(
             'dashboard_gallery',
         ),
-        menu=(
-            MenuEntry('Galería', 'dashboard_gallery', 'images', 'edit_content', 50),
-        ),
+        # BOLT-91: la entrada "Galería" se retira del menú (las rutas siguen).
     ),
     Module(
         key='media',
@@ -104,11 +124,13 @@ MODULES = (
             'dashboard_media',
             'media_delete',
             'media_upload_signature',
+            'media_upload_signature_batch',
             'media_upload_confirm',
             'media_embed_add',
+            'media_pool',
         ),
         menu=(
-            MenuEntry('Medios', 'dashboard_media', 'media', 'view_dashboard', 45),
+            MenuEntry('Publicar', 'dashboard_media', 'media', 'view_dashboard', 45, 'publicar'),
         ),
     ),
     Module(
@@ -122,7 +144,10 @@ MODULES = (
             'mark_contact_replied',
         ),
         menu=(
-            MenuEntry('Mensajes', 'dashboard_contacts', 'mail', 'view_contacts', 60),
+            MenuEntry(
+                'Mensajes', 'dashboard_contacts', 'mail', 'view_contacts', 60, 'mensajes',
+                active_for=('mark_contact_read', 'mark_contact_replied'),
+            ),
         ),
         menu_visible_when_disabled=True,
     ),
@@ -181,12 +206,19 @@ def limit_for(client, key):
     """Tope efectivo del módulo ``key`` para ``client``; ``None`` = sin límite.
 
     Galería: el menor entre ``ClientSettings.gallery_images_limit`` y
-    ``Client.max_images``. Un valor <= 0 significa "sin cupo".
+    el cupo efectivo de imágenes (override del cliente o plan). Un valor <= 0
+    significa "sin cupo".
     """
     module = get_module(key)
     if module.limit_field is None:
         return None
-    limits = [getattr(client, module.limit_field, None)]
+    if module.limit_field == 'max_images':
+        base = client.effective_max_images()
+    elif module.limit_field == 'max_services':
+        base = client.effective_max_services()
+    else:
+        base = getattr(client, module.limit_field, None)
+    limits = [base]
     if key == 'gallery':
         settings = getattr(client, 'settings', None)
         limits.append(getattr(settings, 'gallery_images_limit', None))

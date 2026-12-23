@@ -210,9 +210,6 @@ def process_onboarding(order: Order, data: dict) -> tuple:
         plan=plan,  # Guardar referencia al plan
         is_active=True,
         setup_completed=True,
-        # Límites del plan
-        max_services=plan.max_services,
-        max_images=plan.max_images,
     )
     
     logger.info(f"[Onboarding] Client creado: {client.slug}")

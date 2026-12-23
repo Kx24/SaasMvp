@@ -72,18 +72,25 @@
         [x-cloak] { display: none !important; }
     </style>
 </head>
-<body class="bg-slate-50 min-h-screen" x-data="{ sidebarOpen: false }">
+<body class="bg-slate-50 min-h-screen" x-data="{
+        sidebarOpen: false,
+        openMenu() { this.sidebarOpen = true; this.$nextTick(() => this.$refs.sidebar.querySelector('a').focus()); },
+        closeMenu() { if (!this.sidebarOpen) return; this.sidebarOpen = false; this.$nextTick(() => this.$refs.menuButton.focus()); }
+      }"
+      @keydown.escape.window="closeMenu()">
 
     <!-- Mobile Header -->
     <header class="lg:hidden fixed top-0 left-0 right-0 z-40 bg-white border-b border-slate-200 px-4 py-3">
         <div class="flex items-center justify-between">
-            <button @click="sidebarOpen = true" class="p-2 rounded-lg hover:bg-slate-100">
+            <button type="button" x-ref="menuButton" @click="openMenu()" aria-label="Abrir menú"
+                    aria-controls="dashboard-sidebar" :aria-expanded="sidebarOpen.toString()"
+                    class="p-2 rounded-lg hover:bg-slate-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30">
                 <svg class="w-6 h-6 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                 </svg>
             </button>
             <span class="font-semibold text-slate-900">{{ client.name }}</span>
-            <a href="{% url 'home' %}" class="p-2 rounded-lg hover:bg-slate-100" title="Ver sitio">
+            <a href="{% url 'home' %}" class="p-2 rounded-lg hover:bg-slate-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30" title="Ver sitio" aria-label="Ver sitio">
                 <svg class="w-5 h-5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
                 </svg>
@@ -97,12 +104,12 @@
          x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
          x-transition:leave="transition-opacity ease-in duration-200"
          x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
-         @click="sidebarOpen = false"
+         @click="closeMenu()"
          class="fixed inset-0 z-40 bg-black/50 lg:hidden" x-cloak>
     </div>
 
     <!-- Sidebar -->
-    <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
+    <aside id="dashboard-sidebar" x-ref="sidebar" :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
            class="fixed top-0 left-0 z-50 h-full w-64 bg-white border-r border-slate-200 transform transition-transform duration-300 lg:translate-x-0 flex flex-col">
 
         <!-- Brand -->
@@ -119,25 +126,42 @@
             </div>
         </div>
 
-        <!-- Navigation -->
-        <nav class="flex-1 p-4 space-y-0.5 overflow-y-auto">
-            <p class="px-3 py-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">Principal</p>
-
-            {% for entry in dash_menu %}
-            {% if forloop.counter == 2 %}
-            <p class="px-3 pt-4 pb-1 text-xs font-semibold text-slate-500 uppercase tracking-wider">Contenido</p>
-            {% endif %}
+        <!-- Navigation (DASH-01: grupos desde el registro de módulos) -->
+        <nav aria-label="Menú principal" class="flex-1 p-4 space-y-3 overflow-y-auto">
+            {% for group in dash_menu %}
+            {% if group.direct %}
+            {% with entry=group.entries.0 %}
             <a href="{% url entry.url_name %}"
-            class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm
-                    {% if request.resolver_match.url_name == entry.url_name %}active{% endif %}">
+               {% if request.resolver_match.url_name in entry.match_names %}aria-current="page"{% endif %}
+               class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30
+                      {% if request.resolver_match.url_name in entry.match_names %}active{% endif %}">
                 {% include "dashboard/partials/menu_icon.html" with icon=entry.icon %}
-                {{ entry.label }}
+                {{ group.label }}
                 {% if entry.url_name == 'dashboard_contacts' and unread_contacts %}
                 <span class="ml-auto px-2 py-0.5 text-xs font-semibold rounded-full badge-primary">
                     {{ unread_contacts }}
                 </span>
                 {% endif %}
             </a>
+            {% endwith %}
+            {% else %}
+            <div>
+                <p id="menu-group-{{ group.key }}" class="px-3 pb-1 text-xs font-semibold text-slate-500 uppercase tracking-wider">{{ group.label }}</p>
+                <ul aria-labelledby="menu-group-{{ group.key }}" class="space-y-0.5">
+                    {% for entry in group.entries %}
+                    <li>
+                        <a href="{% url entry.url_name %}"
+                           {% if request.resolver_match.url_name in entry.match_names %}aria-current="page"{% endif %}
+                           class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30
+                                  {% if request.resolver_match.url_name in entry.match_names %}active{% endif %}">
+                            {% include "dashboard/partials/menu_icon.html" with icon=entry.icon %}
+                            {{ entry.label }}
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
             {% endfor %}
         </nav>
 
@@ -166,13 +190,13 @@
 
     <!-- Main Content -->
     <main class="lg:pl-64 pt-16 lg:pt-0 min-h-screen">
-        <!-- Top Bar -->
-        <div class="hidden lg:flex items-center justify-between px-8 py-4 bg-white border-b border-slate-200">
+        <!-- Barra de título: único h1 de la pantalla (visible también en móvil) -->
+        <div class="flex items-center justify-between px-6 lg:px-8 py-4 bg-white border-b border-slate-200">
             <div>
-                <h2 class="text-lg font-semibold text-slate-900">{% block page_title %}Dashboard{% endblock %}</h2>
-                <p class="text-sm text-slate-500">{% block page_subtitle %}Bienvenido de vuelta{% endblock %}</p>
+                <h1 class="text-lg font-semibold text-slate-900">{% block page_title %}Dashboard{% endblock %}</h1>
+                <p class="hidden lg:block text-sm text-slate-500">{% block page_subtitle %}Bienvenido de vuelta{% endblock %}</p>
             </div>
-            <div class="flex items-center gap-3">
+            <div class="hidden lg:flex items-center gap-3">
                 <a href="{% url 'home' %}" target="_blank"
                    class="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

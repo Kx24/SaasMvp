@@ -14,6 +14,25 @@
 </div>
 {% endif %}
 
+<!-- Qué sigue (DASH-01) -->
+<section aria-labelledby="next-steps-title" class="mb-8 bg-white rounded-xl border border-slate-200 p-6">
+    <h2 id="next-steps-title" class="font-semibold text-slate-900 mb-3">Qué sigue</h2>
+    {% if next_steps %}
+    <ul class="space-y-2">
+        {% for step in next_steps %}
+        <li class="flex items-center justify-between gap-3 text-sm text-slate-700">
+            <span>{{ step.text }}</span>
+            {% if step.url %}
+            <a href="{{ step.url }}" class="font-medium text-primary-a11y underline">Ir</a>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-sm text-slate-600">Todo al día</p>
+    {% endif %}
+</section>
+
 <!-- Stats Cards -->
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
     
@@ -25,9 +44,9 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
                 </svg>
             </div>
-            <span class="text-xs font-medium text-green-700 bg-green-100 px-2 py-1 rounded-full">
-                {% if contacts_today > 0 %}+{{ contacts_today }} hoy{% else %}--{% endif %}
-            </span>
+            {% if contacts_today > 0 %}
+            <span class="text-xs font-medium text-green-700 bg-green-100 px-2 py-1 rounded-full">+{{ contacts_today }} hoy</span>
+            {% endif %}
         </div>
         <p class="text-2xl font-bold text-slate-900">{{ total_contacts|default:0 }}</p>
         <p class="text-sm text-slate-500">Contactos totales</p>
@@ -77,7 +96,7 @@
 <div class="grid lg:grid-cols-3 gap-6">
     
     <!-- Quick Actions -->
-    <div class="lg:col-span-1">
+    <div class="lg:col-span-1 min-w-0">
         <div class="bg-white rounded-xl border border-slate-200 p-6">
             <h3 class="font-semibold text-slate-900 mb-4">Acciones rápidas</h3>
             <div class="space-y-3">
@@ -88,7 +107,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                         </svg>
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <p class="text-sm font-medium text-slate-900">Editar secciones</p>
                         <p class="text-xs text-slate-500">Modifica el contenido</p>
                     </div>
@@ -102,7 +121,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
                         </svg>
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <p class="text-sm font-medium text-slate-900">Agregar servicio</p>
                         <p class="text-xs text-slate-500">Nuevo servicio o producto</p>
                     </div>
@@ -117,7 +136,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
                         </svg>
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <p class="text-sm font-medium text-slate-900">Ver contactos</p>
                         <p class="text-xs text-slate-500">Mensajes recibidos</p>
                     </div>
@@ -131,7 +150,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
                         </svg>
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <p class="text-sm font-medium text-slate-900">Ver sitio web</p>
                         <p class="text-xs text-slate-500">Abrir en nueva pestaña</p>
                     </div>
@@ -142,7 +161,7 @@
     
 {% if dash_perms.view_contacts %}
     <!-- Recent Contacts -->
-    <div class="lg:col-span-2">
+    <div class="lg:col-span-2 min-w-0">
         <div class="bg-white rounded-xl border border-slate-200 p-6">
             <div class="flex items-center justify-between mb-4">
                 <h3 class="font-semibold text-slate-900">Últimos contactos</h3>
@@ -159,9 +178,9 @@
                         <span class="text-sm font-medium text-slate-600">{{ contact.name|slice:":1"|upper }}</span>
                     </div>
                     <div class="flex-1 min-w-0">
-                        <div class="flex items-center justify-between">
-                            <p class="text-sm font-medium text-slate-900 truncate">{{ contact.name }}</p>
-                            <span class="text-xs text-slate-500">{{ contact.created_at|timesince }} atrás</span>
+                        <div class="flex items-center justify-between gap-3">
+                            <p class="min-w-0 text-sm font-medium text-slate-900 truncate">{{ contact.name }}</p>
+                            <span class="shrink-0 text-xs text-slate-500">{{ contact.created_at|timesince }} atrás</span>
                         </div>
                         <p class="text-sm text-slate-500 truncate">{{ contact.email }}</p>
                         <p class="text-sm text-slate-600 mt-1 line-clamp-1">{{ contact.message|truncatechars:80 }}</p>
