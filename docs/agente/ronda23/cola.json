@@ -28,14 +28,16 @@
       "id": "BOLT-96",
       "maestra": "DASH-02",
       "titulo": "DASH-02a: barra inferior en el celular",
-      "estado": "TODO",
+      "estado": "BLOCKED",
       "spec": "BOLT-96.md",
       "red_tests": [
         "apps.accounts.tests_dashboard_bottom_nav"
       ],
       "permite_migracion": false,
       "deps_permitidas": [],
-      "rutas_permitidas_extra": []
+      "rutas_permitidas_extra": [],
+      "motivo": "no puedo correr `npm run build:css` ni `npx playwright test` (piden aprobación en este entorno).",
+      "costo_usd": 0.59
     },
     {
       "id": "BOLT-97",
