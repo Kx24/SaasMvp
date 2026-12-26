@@ -5,6 +5,9 @@
         item     → GalleryItem activo o None (None = slide default)
         section  → Section hero del tenant
         client   → Client del tenant
+
+    Opcionales (los fija el hero del tema; sin ellos no se dibuja nada extra):
+        default_subtitle, default_description → texto si falta el del cliente
 {% endcomment %}
 <div class="relative max-w-7xl mx-auto px-6 lg:px-8 pt-36 pb-24">
     <div class="max-w-3xl">
@@ -33,6 +36,10 @@
            style="color:rgba(255,255,255,0.70);">
             {{ section.subtitle }}
         </p>
+        {% elif default_subtitle %}
+        <p class="text-lg md:text-xl mb-6 max-w-xl text-white/70">
+            {{ default_subtitle }}
+        </p>
         {% endif %}
 
         {# Descripción — solo en slide default #}
@@ -40,6 +47,10 @@
         <p class="text-base mb-10 max-w-xl"
            style="color:rgba(255,255,255,0.45);">
             {{ section.description }}
+        </p>
+        {% elif not item and default_description %}
+        <p class="text-base mb-10 max-w-xl text-white/70">
+            {{ default_description }}
         </p>
         {% endif %}
 
