@@ -96,7 +96,7 @@ class HeroDefaultsTest(_HomeRenderMixin, TestCase):
     """
     DEUDA-08 / BOLT-19: con slot_key='hero' la portada muestra su titular
     aunque la galería esté apagada; slot_key='empty' (elegido a mano) sigue
-    significando "sin overlay". Los altas crean la hero con slot_key='hero'.
+    significando "sin overlay" en themes/default. Los altas crean la hero con slot_key='hero'.
     """
 
     def _home_html(self, slug, template, host, *, gallery, slot_key):
@@ -126,13 +126,11 @@ class HeroDefaultsTest(_HomeRenderMixin, TestCase):
             self.assertContains(response, HERO_TITLE)
 
     def test_empty_slot_hides_title_with_and_without_gallery(self):
-        n = 0
-        for template in ('themes/default', 'themes/servelec'):
-            for gallery in (False, True):
-                n += 1
-                response = self._home_html(f'hd-e{n}', template, f'hde{n}.test',
-                                           gallery=gallery, slot_key='empty')
-                self.assertNotContains(response, HERO_TITLE)
+        # Solo themes/default: Servelec siempre muestra su portada (SRV-01).
+        for n, gallery in enumerate((False, True), start=1):
+            response = self._home_html(f'hd-e{n}', 'themes/default', f'hde{n}.test',
+                                       gallery=gallery, slot_key='empty')
+            self.assertNotContains(response, HERO_TITLE)
 
     def test_provision_tenant_creates_hero_with_slot_key_and_shows_title(self):
         from django.core.management import call_command

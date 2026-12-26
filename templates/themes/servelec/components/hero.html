@@ -3,6 +3,14 @@
 {% get_section 'hero' as hero_section %}
 {% get_hero_images as hero_images %}
 
-<section id="hero" class="relative min-h-[80vh] flex items-center overflow-hidden" style="background:#0b2818;">
-{% include 'components/media_collection.html' with items=hero_images mode="slideshow" slot_key=hero_section.slot_key section=hero_section client=client bg_url=hero_section.get_background_image_url effects="themes/servelec/components/hero_effects.html" overlay="components/slots/hero_overlay_theme_servelec.html" theme_ctas="components/slots/hero_ctas_servelec.html" %}
+{% comment %}
+SRV-01: slot_key va fijo porque este componente siempre es la portada; si
+dependiera de Section.slot_key, el valor 'empty' la deja sin contenido.
+Fondo: background_image y, si no hay, la imagen de la sección.
+Alto mínimo de 40rem: el contenido es absolute y en móviles bajos se recortaba.
+{% endcomment %}
+{% if hero_section.has_background_image %}{% firstof hero_section.get_background_image_url as hero_bg %}{% elif hero_section.has_image %}{% firstof hero_section.get_image_url as hero_bg %}{% endif %}
+
+<section id="hero" class="relative min-h-[max(80vh,40rem)] flex items-center overflow-hidden" style="background:#0b2818;">
+{% include 'components/media_collection.html' with items=hero_images mode="slideshow" slot_key="hero" section=hero_section client=client bg_url=hero_bg effects="themes/servelec/components/hero_effects.html" overlay="components/slots/hero_overlay_theme_servelec.html" theme_ctas="components/slots/hero_ctas_servelec.html" default_subtitle="Ingeniería y servicios para la industria" default_description="Cuéntanos qué necesitas y te preparamos una cotización." %}
 </section>
