@@ -14,7 +14,6 @@
     <link rel="stylesheet" href="{% static 'css/output.css' %}">
     {% block extra_head %}{% endblock %}
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.16.2/dist/cdn.min.js"></script>
-    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
 
     <style>
         :root {
@@ -72,45 +71,24 @@
         [x-cloak] { display: none !important; }
     </style>
 </head>
-<body class="bg-slate-50 min-h-screen" x-data="{
-        sidebarOpen: false,
-        openMenu() { this.sidebarOpen = true; this.$nextTick(() => this.$refs.sidebar.querySelector('a').focus()); },
-        closeMenu() { if (!this.sidebarOpen) return; this.sidebarOpen = false; this.$nextTick(() => this.$refs.menuButton.focus()); }
-      }"
-      @keydown.escape.window="closeMenu()">
+<body class="bg-slate-50 min-h-screen">
 
     <!-- Mobile Header -->
-    <header class="lg:hidden fixed top-0 left-0 right-0 z-40 bg-white border-b border-slate-200 px-4 py-3">
+    <header class="lg:hidden fixed top-0 left-0 right-0 z-40 bg-white border-b border-slate-200 px-4 py-2">
         <div class="flex items-center justify-between">
-            <button type="button" x-ref="menuButton" @click="openMenu()" aria-label="Abrir menú"
-                    aria-controls="dashboard-sidebar" :aria-expanded="sidebarOpen.toString()"
-                    class="p-2 rounded-lg hover:bg-slate-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30">
-                <svg class="w-6 h-6 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-                </svg>
-            </button>
-            <span class="font-semibold text-slate-900">{{ client.name }}</span>
-            <a href="{% url 'home' %}" class="p-2 rounded-lg hover:bg-slate-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30" title="Ver sitio" aria-label="Ver sitio">
+            <span class="font-semibold text-slate-900 truncate">{{ client.name }}</span>
+            <a href="{% url 'home' %}" class="inline-flex items-center gap-1 px-3 min-h-[48px] text-sm text-slate-600 rounded-lg hover:bg-slate-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30">
                 <svg class="w-5 h-5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
                 </svg>
+                Ver sitio
             </a>
         </div>
     </header>
 
-    <!-- Sidebar Overlay Mobile -->
-    <div x-show="sidebarOpen"
-         x-transition:enter="transition-opacity ease-out duration-300"
-         x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
-         x-transition:leave="transition-opacity ease-in duration-200"
-         x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
-         @click="closeMenu()"
-         class="fixed inset-0 z-40 bg-black/50 lg:hidden" x-cloak>
-    </div>
-
     <!-- Sidebar -->
-    <aside id="dashboard-sidebar" x-ref="sidebar" :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
-           class="fixed top-0 left-0 z-50 h-full w-64 bg-white border-r border-slate-200 transform transition-transform duration-300 lg:translate-x-0 flex flex-col">
+    <aside id="dashboard-sidebar"
+           class="hidden lg:flex fixed top-0 left-0 z-50 h-full w-64 bg-white border-r border-slate-200 flex-col">
 
         <!-- Brand -->
         <div class="p-6 border-b border-slate-200">
@@ -189,7 +167,7 @@
     </aside>
 
     <!-- Main Content -->
-    <main class="lg:pl-64 pt-16 lg:pt-0 min-h-screen">
+    <main class="lg:pl-64 pt-16 lg:pt-0 pb-24 lg:pb-0 min-h-screen">
         <!-- Barra de título: único h1 de la pantalla (visible también en móvil) -->
         <div class="flex items-center justify-between px-6 lg:px-8 py-4 bg-white border-b border-slate-200">
             <div>
@@ -231,6 +209,8 @@
             {% block content %}{% endblock %}
         </div>
     </main>
+
+    {% include "dashboard/partials/bottom_nav.html" %}
 
     <style>[x-cloak] { display: none !important; }</style>
 </body>

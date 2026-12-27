@@ -1,0 +1,59 @@
+{# DASH-02a: barra inferior móvil generada desde dash_menu. "Más" es <details> nativo (sin JS externo); su hoja va encima de la barra para que tocar "Más" otra vez la cierre. #}
+<nav id="bottom-nav" aria-label="Navegación principal móvil"
+     class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 pb-[env(safe-area-inset-bottom)]">
+    <div class="flex items-stretch">
+        {% for group in dash_menu %}{% if group.direct %}{% with entry=group.entries.0 %}
+        <a href="{% url entry.url_name %}"
+           {% if request.resolver_match.url_name in entry.match_names %}aria-current="page"{% endif %}
+           class="relative flex-1 min-h-[56px] min-w-[48px] flex flex-col items-center justify-center gap-0.5 text-xs text-slate-600 aria-[current=page]:text-primary aria-[current=page]:font-semibold focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30">
+            {% include "dashboard/partials/menu_icon.html" with icon=entry.icon %}
+            <span>{{ group.label }}</span>
+            {% if entry.url_name == 'dashboard_contacts' and unread_contacts %}
+            <span class="absolute top-1 left-1/2 ml-2 px-1.5 min-w-[18px] text-center text-[11px] font-semibold rounded-full badge-primary">{{ unread_contacts }}</span>
+            {% endif %}
+        </a>
+        {% endwith %}{% endif %}{% endfor %}
+        <details class="flex-1 [&:has([aria-current=page])>summary]:text-primary [&:has([aria-current=page])>summary]:font-semibold">
+            <summary class="list-none [&::-webkit-details-marker]:hidden cursor-pointer min-h-[56px] min-w-[48px] flex flex-col items-center justify-center gap-0.5 text-xs text-slate-600 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h.01M12 12h.01M19 12h.01"/>
+                </svg>
+                <span>Más</span>
+            </summary>
+            <div id="bottom-more" class="fixed left-0 right-0 bottom-[calc(env(safe-area-inset-bottom)+56px)] max-h-[70vh] overflow-y-auto bg-white rounded-t-2xl border-t border-slate-200 shadow-2xl p-4 space-y-1">
+                {% for group in dash_menu %}{% if not group.direct %}{% for entry in group.entries %}
+                <a href="{% url entry.url_name %}"
+                   {% if request.resolver_match.url_name in entry.match_names %}aria-current="page"{% endif %}
+                   class="nav-item flex items-center gap-3 px-3 min-h-[48px] rounded-lg text-sm focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 {% if request.resolver_match.url_name in entry.match_names %}active{% endif %}">
+                    {% include "dashboard/partials/menu_icon.html" with icon=entry.icon %}
+                    {{ entry.label }}
+                </a>
+                {% endfor %}{% endif %}{% endfor %}
+                <a href="{% url 'home' %}" target="_blank" rel="noopener"
+                   class="nav-item flex items-center gap-3 px-3 min-h-[48px] rounded-lg text-sm focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                    Ver sitio
+                </a>
+                <a href="{% url 'client_logout' %}"
+                   class="nav-item flex items-center gap-3 px-3 min-h-[48px] rounded-lg text-sm focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                    Cerrar sesión
+                </a>
+            </div>
+        </details>
+    </div>
+</nav>
+<!-- /bottom-nav -->
+<script>
+{# Mejora opcional: Escape y toque fuera cierran "Más". Sin dependencias externas. #}
+(function () {
+    var d = document.querySelector('#bottom-nav details');
+    if (!d) return;
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && d.open) { d.open = false; d.querySelector('summary').focus(); }
+    });
+    document.addEventListener('click', function (e) {
+        if (d.open && !d.contains(e.target)) d.open = false;
+    });
+})();
+</script>

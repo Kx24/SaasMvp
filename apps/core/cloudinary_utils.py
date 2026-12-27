@@ -712,39 +712,55 @@ def release_cloudinary_file(public_id, exclude=None, resource_type='image',
     return True
 
 
-def media_usages_map(client, asset_ids) -> dict:
-    """``{asset_id: [etiqueta, ...]}`` de dónde se usa cada medio del ``client``.
+def media_usage_links_map(client, asset_ids) -> dict:
+    """``{asset_id: [{'label', 'url'}, ...]}``: dónde se usa cada medio y dónde se cambia.
 
     Cuatro consultas para cualquier cantidad de medios; solo filas del tenant.
+    ``url`` es None si el dashboard no ofrece una pantalla para cambiarlo: el fondo
+    solo se edita en el hero y las fotos de galería exigen su módulo.
     """
     from django.db.models import Q
+    from django.urls import reverse
 
+    from apps.tenants.modules import is_enabled
     from apps.website.models import GalleryItem, Section, Service
 
     usages = {pk: [] for pk in asset_ids}
     if not usages:
         return usages
 
-    def add(pk, label):
-        if label not in usages[pk]:
-            usages[pk].append(label)
-
-    def section_name(section):
-        return section.title or section.get_section_type_display()
+    def add(pk, label, url):
+        usages[pk].append({'label': label, 'url': url})
 
     for section in Section.objects.filter(client=client).filter(
             Q(image_media__in=usages) | Q(background_media__in=usages)).order_by('order', 'pk'):
+        name = section.title or section.get_section_type_display()
+        url = reverse('edit_section_dashboard', args=[section.pk])
         if section.image_media_id in usages:
-            add(section.image_media_id, f'Sección «{section_name(section)}»')
+            add(section.image_media_id, f'Sección «{name}»', url)
         if section.background_media_id in usages:
-            add(section.background_media_id, f'Fondo de «{section_name(section)}»')
+            add(section.background_media_id, f'Fondo de «{name}»',
+                url if section.section_type == 'hero' else None)
     for service in Service.objects.filter(client=client, image_media__in=usages).order_by('order', 'pk'):
-        add(service.image_media_id, f'Servicio «{service.name}»')
+        add(service.image_media_id, f'Servicio «{service.name}»',
+            reverse('edit_service_dashboard', args=[service.pk]))
     for item in GalleryItem.objects.filter(client=client, media__in=usages).select_related(
             'section').order_by('order', 'pk'):
-        hero = item.section_id and item.section.section_type == 'hero'
-        add(item.media_id, 'Portada' if hero else 'Galería')
+        editable = item.role != 'gallery' or is_enabled(client, 'gallery')
+        add(item.media_id, 'Portada' if item.role == 'hero' else 'Galería',
+            reverse('gallery_item_edit', args=[item.pk]) if editable else None)
     return usages
+
+
+def usage_labels(links) -> list:
+    """Rótulos de ``media_usage_links_map`` sin repetir, en orden."""
+    return list(dict.fromkeys(usage['label'] for usage in links))
+
+
+def media_usages_map(client, asset_ids) -> dict:
+    """``{asset_id: [etiqueta, ...]}`` de dónde se usa cada medio del ``client``."""
+    return {pk: usage_labels(links)
+            for pk, links in media_usage_links_map(client, asset_ids).items()}
 
 
 def media_asset_usages(asset) -> list:

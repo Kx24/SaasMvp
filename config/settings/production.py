@@ -227,6 +227,8 @@ LOGGING = {
         'django': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
         'django.request': {'handlers': ['console'], 'level': 'WARNING', 'propagate': False},
         'apps.tenants': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
+        # #OPS-07: una línea por petición (ver Runbook_Incidentes.md)
+        'apps.core.request_timing': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
     },
 }
 
