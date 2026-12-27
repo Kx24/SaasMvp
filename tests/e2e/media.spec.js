@@ -217,11 +217,13 @@ test.describe('uploader de medios', () => {
     await expect(page.getByText('Sin cupo en tu plan')).toHaveCount(0);
   });
 
+  // Usa el video ya sembrado: el alta es idempotente y no altera la grilla que otros tests
+  // cuentan en paralelo.
   test('video por URL pasa el CSRF del servidor real', async ({ page }) => {
     await openMedia(page, '');
     await page.route('https://img.youtube.com/**', png);
     await page.getByRole('tab', { name: 'Video por URL' }).click();
-    await page.locator('#media-video-url').fill('https://www.youtube.com/watch?v=aqz-KE-bpKQ');
+    await page.locator('#media-video-url').fill('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
     const [response] = await Promise.all([
       page.waitForResponse('**/dashboard/media/embed/'),
       page.getByRole('button', { name: 'Agregar' }).click(),

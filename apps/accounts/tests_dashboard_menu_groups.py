@@ -91,7 +91,8 @@ class MenuContextTests(DashboardTestCase):
         response = self.get(reverse('edit_section_dashboard', args=[section.id]))
         self.assertEqual(response.status_code, 200)
         html = response.content.decode()
-        self.assertEqual(html.count('aria-current="page"'), 1)
+        # Una en el menú lateral y otra en "Más" de la barra inferior (DASH-02a).
+        self.assertEqual(html.count('aria-current="page"'), 2)
         idx = html.index('aria-current="page"')
         self.assertIn('Secciones', html[idx:idx + 900])
         self.assertEqual(html.count('<h1'), 1)

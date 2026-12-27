@@ -28,7 +28,7 @@
       "id": "BOLT-96",
       "maestra": "DASH-02",
       "titulo": "DASH-02a: barra inferior en el celular",
-      "estado": "TODO",
+      "estado": "DONE",
       "spec": "BOLT-96.md",
       "red_tests": [
         "apps.accounts.tests_dashboard_bottom_nav"
@@ -36,7 +36,8 @@
       "permite_migracion": false,
       "deps_permitidas": [],
       "rutas_permitidas_extra": [],
-      "costo_usd": 0.59
+      "costo_usd": 0.59,
+      "tests": 1180
     },
     {
       "id": "BOLT-97",

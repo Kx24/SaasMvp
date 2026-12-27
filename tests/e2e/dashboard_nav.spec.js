@@ -73,7 +73,7 @@ test.describe('dashboard: navegación por tareas', () => {
   test('móvil muestra el título de la pantalla', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 700 });
     await login(page);
-    await expect(page.getByRole('button', { name: 'Abrir menú' })).toBeVisible();
+    await expect(page.locator('#bottom-nav')).toBeVisible();
     await expect(page.locator('h1')).toBeVisible();
     await page.goto(`${ORIGIN}/dashboard/media/`);
     await expect(page.locator('h1')).toHaveText('Publicar');
@@ -82,23 +82,97 @@ test.describe('dashboard: navegación por tareas', () => {
     expect(overflow).toBe(false);
   });
 
-  test('el menú móvil se abre y se cierra con teclado', async ({ page }) => {
+  test('móvil navega con la barra inferior', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 700 });
     await login(page);
-    const button = page.getByRole('button', { name: 'Abrir menú' });
-    await button.click();
-    const aside = page.locator('#dashboard-sidebar');
-    await expect(aside.getByRole('link', { name: 'Publicar' })).toBeInViewport();
-    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    const bar = page.locator('#bottom-nav');
+    await expect(bar).toBeVisible();
+    await expect(page.locator('aside')).toBeHidden();
+    await expect(bar.locator('a[aria-current="page"]')).toHaveText(/Inicio/);
+    for (const label of ['Inicio', 'Publicar', 'Mensajes']) {
+      await expect(bar.getByRole('link', { name: new RegExp(label) }).first()).toBeVisible();
+    }
+    for (const el of await bar.locator('a, summary').all()) {
+      if (!(await el.isVisible())) continue;
+      const box = await el.boundingBox();
+      expect(box.height).toBeGreaterThanOrEqual(48);
+      expect(box.width).toBeGreaterThanOrEqual(48);
+    }
+    await bar.getByRole('link', { name: /Publicar/ }).click();
+    await expect(page).toHaveURL(/\/dashboard\/media\//);
+    await expect(bar.locator('a[aria-current="page"]')).toHaveText(/Publicar/);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow).toBe(false);
+  });
+
+  test('Más muestra el resto', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 700 });
+    await login(page);
+    const bar = page.locator('#bottom-nav');
+    await bar.locator('summary').click();
+    const more = page.locator('#bottom-more');
+    for (const label of ['Portada', 'Secciones', 'Marca', 'Ver sitio', 'Cerrar sesión']) {
+      await expect(more.getByRole('link', { name: label })).toBeVisible();
+    }
     await page.keyboard.press('Escape');
-    await expect(button).toHaveAttribute('aria-expanded', 'false');
-    await expect(button).toBeFocused();
-    // El fondo también lo cierra.
-    await button.click();
-    await expect(button).toHaveAttribute('aria-expanded', 'true');
-    await expect(aside.getByRole('link', { name: 'Publicar' })).toBeInViewport();
-    await page.mouse.click(360, 400);
-    await expect(button).toHaveAttribute('aria-expanded', 'false');
-    await expect(button).toBeFocused();
+    await expect(more).toBeHidden();
+    await bar.locator('summary').click();
+    await expect(more).toBeVisible();
+    await page.mouse.click(180, 100);
+    await expect(more).toBeHidden();
+  });
+
+  test('Más abierto no tapa la barra y queda marcado en sus pantallas', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 700 });
+    await login(page);
+    await page.goto(`${ORIGIN}/dashboard/portada/`);
+    // El header fijo no cubre el título.
+    const header = await page.locator('body > header').boundingBox();
+    const title = await page.locator('main > div').first().boundingBox();
+    expect(title.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
+    const summary = page.locator('#bottom-nav summary');
+    const inactive = await page.locator('#bottom-nav > div > a').first()
+      .evaluate((el) => getComputedStyle(el).color);
+    expect(await summary.evaluate((el) => getComputedStyle(el).color)).not.toBe(inactive);
+    // Tocar dos veces el mismo punto abre y cierra; no llega a "Cerrar sesión".
+    const box = await summary.boundingBox();
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.click(x, y);
+    await expect(page.locator('#bottom-more')).toBeVisible();
+    await page.mouse.click(x, y);
+    await expect(page.locator('#bottom-more')).toBeHidden();
+    await expect(page).toHaveURL(/\/dashboard\/portada\//);
+  });
+
+  test('la barra funciona sin scripts externos', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 700 });
+    await page.route(/cdn\.jsdelivr\.net|unpkg\.com/, (route) => route.abort());
+    await login(page);
+    await page.locator('#bottom-nav summary').click();
+    const portada = page.locator('#bottom-more').getByRole('link', { name: 'Portada' });
+    await expect(portada).toBeVisible();
+    await portada.click();
+    await expect(page).toHaveURL(/\/dashboard\/portada\//);
+  });
+
+  test('viewer ve su barra', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 700 });
+    await login(page, VIEWER);
+    const bar = page.locator('#bottom-nav');
+    await expect(bar.getByRole('link', { name: 'Inicio' })).toBeVisible();
+    await expect(bar.getByRole('link', { name: 'Publicar' })).toBeVisible();
+    await expect(bar.getByRole('link', { name: /Mensajes/ })).toHaveCount(0);
+    await bar.locator('summary').click();
+    const more = page.locator('#bottom-more');
+    await expect(more.getByRole('link', { name: 'Portada' })).toHaveCount(0);
+    await expect(more.getByRole('link', { name: 'Cerrar sesión' })).toBeVisible();
+  });
+
+  test('en escritorio no hay barra inferior', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await login(page);
+    await expect(page.locator('#bottom-nav')).toBeHidden();
+    await expect(page.locator('aside nav')).toBeVisible();
   });
 });
