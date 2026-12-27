@@ -246,6 +246,15 @@ DATABASES = {
 # AUTHENTICATION
 # =============================================================================
 
+# PERF-01: el primero cifra las claves nuevas; los demás solo verifican las
+# antiguas, que se pasan a Argon2 en el siguiente login correcto.
+PASSWORD_HASHERS = [
+    'apps.accounts.hashers.LightArgon2PasswordHasher',
+    'django.contrib.auth.hashers.PBKDF2PasswordHasher',
+    'django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher',
+    'django.contrib.auth.hashers.ScryptPasswordHasher',
+]
+
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
     {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
