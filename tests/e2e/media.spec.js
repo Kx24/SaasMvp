@@ -5,6 +5,7 @@
 // (sin medios); usuarios y medios los crea seed_e2e_tenants. Con la CSP real
 // (#TOOL-09), fixtures.js falla ante cualquier error de consola.
 const { test, expect } = require('./fixtures');
+const AxeBuilder = require('@axe-core/playwright').default;
 
 const DASH = 'http://dash-e2e.localhost:8811';
 const EMPTY = 'http://media-vacio-e2e.localhost:8811';
@@ -71,17 +72,58 @@ test.describe('medios', () => {
     }
   });
 
-  test('medios: borrar un medio en uso explica dónde se usa', async ({ page }) => {
+  test('borrar en uso explica dónde', async ({ page }) => {
     await login(page, DASH, OWNER);
     const tiles = page.locator('main ul > li');
     const before = await tiles.count();
-    const used = tiles.filter({ hasText: 'Usada en' });
-    page.on('dialog', (d) => d.accept());
-    await used.getByRole('button', { name: /Borrar/ }).click({ force: true });
-    await expect(page.getByText(
-      'No se puede borrar: se usa en Sección «Quiénes somos». Quítala primero desde ahí.'))
-      .toBeVisible();
+    const url = page.url();
+    const button = tiles.filter({ hasText: 'Usada en' }).getByRole('button', { name: /Borrar/ });
+    const alerts = [];
+    page.on('dialog', (d) => { alerts.push(d.message()); d.dismiss(); });
+    const sheet = page.getByRole('dialog', { name: 'Esta foto se está usando' });
+
+    for (const size of [{ width: 375, height: 700 }, { width: 1280, height: 800 }]) {
+      await page.setViewportSize(size);
+      await expect(sheet).toBeHidden();
+      await button.focus();
+      await page.keyboard.press('Enter');
+      await expect(sheet).toBeVisible();
+      await expect(sheet.getByText('Sección «Quiénes somos»')).toBeVisible();
+      const box = await sheet.boundingBox();
+      if (size.width < 1024) {
+        expect(Math.abs(box.y + box.height - size.height)).toBeLessThan(2); // hoja abajo
+        expect(box.width).toBeGreaterThan(size.width - 2);
+      } else {
+        expect(Math.abs(box.y + box.height / 2 - size.height / 2)).toBeLessThan(2); // centrada
+      }
+      const inside = () => sheet.evaluate((el) => el.contains(document.activeElement));
+      expect(await inside()).toBe(true);
+      // Lo de atrás queda inerte: con Tab no se llega a la grilla ni al menú.
+      for (let i = 0; i < 4; i += 1) {
+        await page.keyboard.press('Tab');
+        expect(await page.evaluate(() => {
+          const a = document.activeElement;
+          return a === document.body || !!a.closest('dialog');
+        })).toBe(true);
+      }
+      const results = await new AxeBuilder({ page }).options({ preload: false })
+        .withTags(['wcag2a', 'wcag2aa']).analyze();
+      expect(results.violations.map((v) => v.id)).toEqual([]);
+      await page.keyboard.press('Escape');
+      await expect(sheet).toBeHidden();
+      await expect(button).toBeFocused();
+    }
+    expect(alerts).toEqual([]); // sin confirm()
+    expect(page.url()).toBe(url);
     await expect(tiles).toHaveCount(before);
+
+    // Tocar fuera también cierra; "Cambiar" lleva a la pantalla de esa sección.
+    await button.click({ force: true });
+    await page.mouse.click(5, 5);
+    await expect(sheet).toBeHidden();
+    await button.click({ force: true });
+    await sheet.getByRole('link', { name: /Cambiar/ }).click();
+    await expect(page).toHaveURL(/\/dashboard\/section\/\d+\/edit\/$/);
   });
 
   test('borrar un medio pide confirmación y lo quita', async ({ page }) => {

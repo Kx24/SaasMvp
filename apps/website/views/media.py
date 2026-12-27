@@ -22,7 +22,8 @@ from apps.accounts.decorators import tenant_permission_required
 from apps.core.cloudinary_utils import (
     delete_from_cloudinary,
     get_cloudinary_folder,
-    media_usages_map,
+    media_usage_links_map,
+    usage_labels,
 )
 from apps.core.rate_limit import RateLimiter
 from apps.core.tenant_objects import tenant_object_or_404
@@ -241,9 +242,10 @@ def dashboard_media(request):
     limit = limit_for(client, 'media')
     assets = list(
         MediaAsset.objects.filter(client=client, is_active=True).order_by('-created_at'))
-    usages = media_usages_map(client, [a.pk for a in assets])
+    links = media_usage_links_map(client, [a.pk for a in assets])
     for asset in assets:
-        asset.usages = usages[asset.pk]
+        asset.usage_links = links[asset.pk]
+        asset.usages = usage_labels(asset.usage_links)
     return render(request, 'dashboard/media.html', {
         'media_assets': assets,
         'media_used': used,

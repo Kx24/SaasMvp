@@ -28,7 +28,8 @@
 
     {% if dash_perms.delete_content %}
     <form method="post" action="{% url 'media_delete' asset.id %}"
-          onsubmit="return confirm('¿Borrar este medio? No se puede deshacer.');"
+          {% if asset.usage_links %}onsubmit="document.getElementById('media-usage-{{ asset.id }}').showModal(); return false;"
+          {% else %}onsubmit="return confirm('¿Borrar este medio? No se puede deshacer.');"{% endif %}
           class="absolute top-0 right-0 lg:top-2 lg:right-2 opacity-100 [@media(hover:hover)_and_(min-width:1024px)]:opacity-0 [@media(hover:hover)_and_(min-width:1024px)]:group-hover:opacity-100 [@media(hover:hover)_and_(min-width:1024px)]:focus-within:opacity-100 transition-opacity">
         {% csrf_token %}
         <button type="submit"
@@ -42,6 +43,7 @@
             </span>
         </button>
     </form>
+    {% if asset.usage_links %}{% include 'dashboard/partials/media_usage_dialog.html' %}{% endif %}
     {% endif %}
 </li>
 {% endwith %}

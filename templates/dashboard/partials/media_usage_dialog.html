@@ -1,0 +1,28 @@
+{% comment %}
+BOLT-98: hoja "se está usando" de un medio que no se puede borrar (abajo en móvil, centrada en escritorio).
+<dialog> nativo: showModal() encierra el foco, Escape cierra y el foco vuelve al botón, sin Alpine.
+El servidor bloquea el borrado igual (media_delete). Lista en <ol>: los E2E cuentan `main ul > li`.
+{% endcomment %}
+<dialog id="media-usage-{{ asset.id }}" aria-labelledby="media-usage-title-{{ asset.id }}"
+        onclick="if (event.target === this) this.close();"
+        class="mx-0 mb-0 mt-auto w-full max-w-none max-h-[80vh] overflow-y-auto rounded-t-2xl bg-white p-0 text-left shadow-2xl backdrop:bg-slate-900/60 lg:m-auto lg:max-w-md lg:rounded-2xl">
+    <div class="p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
+        <h2 id="media-usage-title-{{ asset.id }}" class="text-base font-semibold text-slate-900">{% if asset.kind == 'embed' %}Este video se está usando{% else %}Esta foto se está usando{% endif %}</h2>
+        <p class="mt-1 text-sm text-slate-600">Cambia estos lugares y después podrás borrar.</p>
+        <ol class="mt-3 divide-y divide-slate-200">
+            {% for usage in asset.usage_links %}
+            <li class="flex min-h-[48px] items-center justify-between gap-3 text-sm text-slate-800">
+                <span class="min-w-0 break-words">{{ usage.label }}</span>
+                {% if usage.url %}
+                <a href="{{ usage.url }}" aria-label="Cambiar {{ usage.label }}"
+                   class="inline-flex min-h-[44px] flex-shrink-0 items-center px-2 font-semibold text-primary-a11y underline rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-700">Cambiar</a>
+                {% else %}
+                <span class="flex-shrink-0 text-xs text-slate-600">Pídenos cambiarla</span>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ol>
+        <button type="button" onclick="this.closest('dialog').close();"
+                class="mt-4 h-12 w-full rounded-xl border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-700">Cerrar</button>
+    </div>
+</dialog>

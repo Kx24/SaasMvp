@@ -58,14 +58,15 @@
       "id": "BOLT-98",
       "maestra": "MOD-01",
       "titulo": "MOD-01: explicar en la foto por qué no se puede borrar",
-      "estado": "TODO",
+      "estado": "DONE",
       "spec": "BOLT-98.md",
       "red_tests": [
         "apps.website.tests.test_media_usage_links"
       ],
       "permite_migracion": false,
       "deps_permitidas": [],
-      "rutas_permitidas_extra": []
+      "rutas_permitidas_extra": [],
+      "tests": 1193
     }
   ]
 }
