@@ -43,7 +43,7 @@
       "id": "BOLT-97",
       "maestra": "DASH-02",
       "titulo": "DASH-02b: Publicar e Inicio para el celular",
-      "estado": "TODO",
+      "estado": "DONE",
       "spec": "BOLT-97.md",
       "red_tests": [
         "apps.website.tests.test_dashboard_mobile_layout"
@@ -51,7 +51,8 @@
       "permite_migracion": false,
       "deps_permitidas": [],
       "rutas_permitidas_extra": [],
-      "costo_usd": 0.72
+      "costo_usd": 0.72,
+      "tests": 1187
     },
     {
       "id": "BOLT-98",

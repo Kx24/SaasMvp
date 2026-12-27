@@ -4,9 +4,9 @@ la lógica vive en static/js/dashboard/media_upload.js y la configuración llega
 {% endcomment %}
 {% csrf_token %}
 
-<div class="bg-white rounded-xl border border-slate-200 p-4">
+<div class="bg-white rounded-xl border border-slate-200 p-3 lg:p-4">
     {# Pestañas: flechas izquierda/derecha, Inicio y Fin #}
-    <div role="tablist" aria-label="Tipo de medio" class="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg mb-4"
+    <div role="tablist" aria-label="Tipo de medio" class="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg mb-3 lg:mb-4"
          @keydown="onTabKey($event)">
         <button type="button" role="tab" id="media-tab-photos" aria-controls="media-panel-photos"
                 :aria-selected="tab === 'photos' ? 'true' : 'false'" :tabindex="tab === 'photos' ? 0 : -1"
@@ -27,29 +27,30 @@ la lógica vive en static/js/dashboard/media_upload.js y la configuración llega
                class="sr-only">
 
         <div x-show="atLimit" x-cloak data-uploader-state="at-limit"
-             class="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-600">
+             class="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-4 lg:p-6 text-center text-sm text-slate-600">
             Llegaste al tope de tu plan. Borra una foto para subir otra.
         </div>
 
         <div x-show="!atLimit" data-uploader-state="ready"
              @dragover.prevent="dragging = true" @dragleave.prevent="dragging = false" @drop.prevent="onDrop($event)"
-             class="rounded-xl border-2 border-dashed p-6 text-center"
-             :class="dragging ? 'border-slate-700 bg-slate-100' : 'border-slate-300 bg-slate-50'">
+             class="text-center lg:rounded-xl lg:border-2 lg:border-dashed lg:p-6"
+             :class="dragging ? 'lg:border-slate-700 lg:bg-slate-100' : 'lg:border-slate-300 lg:bg-slate-50'">
             <p class="hidden lg:block text-sm text-slate-700 mb-3">Arrastra fotos aquí o elige desde tu equipo</p>
             <button type="button" @click="$refs.input.click()"
-                    class="w-full sm:w-auto h-12 px-6 rounded-xl bg-primary-a11y text-white text-base font-semibold hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30">
-                Elegir fotos
-            </button>
-            <p class="mt-3 text-xs text-slate-600">
+                    class="w-full lg:w-auto h-12 px-6 rounded-xl bg-primary-a11y text-white text-base font-semibold hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30">Elegir fotos</button>
+            <p class="mt-2 lg:mt-3 text-xs text-slate-600">
                 JPG, PNG, WebP o HEIC · máx. <span x-text="maxMb"></span> MB por foto
             </p>
-            <p class="mt-1 text-sm font-medium text-slate-800" x-show="remaining !== null" x-text="quotaText"></p>
+            {# En el celular el cupo lo dice #media-counter, en una sola línea. #}
+            <p class="hidden lg:block mt-1 text-sm font-medium text-slate-800" x-show="remaining !== null" x-text="quotaText"></p>
         </div>
 
-        <ol x-show="queue.length > 0" x-cloak aria-label="Cola de subida" class="mt-4 space-y-2">
+        <ol x-show="queue.length > 0" x-cloak aria-label="Cola de subida" tabindex="0"
+            class="mt-3 lg:mt-4 space-y-2 max-h-64 lg:max-h-none overflow-y-auto lg:overflow-visible rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-700">
             <template x-for="item in queue" :key="item.id">
-                <li class="flex items-center gap-3 p-2 rounded-lg border border-slate-200 bg-white" :data-status="item.status">
-                    <div class="w-12 h-12 flex-shrink-0 rounded-lg bg-slate-100 overflow-hidden flex items-center justify-center text-slate-500">
+                {# En el celular, la foto lista ya aparece en la grilla: se quita de la cola. #}
+                <li class="flex items-center gap-3 p-2 rounded-lg border border-slate-200 bg-white max-lg:data-[status=done]:hidden" :data-status="item.status">
+                    <div class="w-10 h-10 lg:w-12 lg:h-12 flex-shrink-0 rounded-lg bg-slate-100 overflow-hidden flex items-center justify-center text-slate-500">
                         <img x-show="item.previewUrl" :src="item.previewUrl || ''" alt="" class="w-full h-full object-cover">
                         <svg x-show="!item.previewUrl" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
