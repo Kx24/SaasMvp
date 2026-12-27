@@ -15,7 +15,7 @@
 {% endif %}
 
 <!-- Qué sigue (DASH-01) -->
-<section aria-labelledby="next-steps-title" class="mb-8 bg-white rounded-xl border border-slate-200 p-6">
+<section aria-labelledby="next-steps-title" class="mb-4 lg:mb-8 bg-white rounded-xl border border-slate-200 p-4 lg:p-6">
     <h2 id="next-steps-title" class="font-semibold text-slate-900 mb-3">Qué sigue</h2>
     {% if next_steps %}
     <ul class="space-y-2">
@@ -23,7 +23,7 @@
         <li class="flex items-center justify-between gap-3 text-sm text-slate-700">
             <span>{{ step.text }}</span>
             {% if step.url %}
-            <a href="{{ step.url }}" class="font-medium text-primary-a11y underline">Ir</a>
+            <a href="{{ step.url }}" class="inline-flex items-center justify-center min-h-11 min-w-11 font-medium text-primary-a11y underline">Ir</a>
             {% endif %}
         </li>
         {% endfor %}
@@ -34,12 +34,12 @@
 </section>
 
 <!-- Stats Cards -->
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+<div data-section="stats" class="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-6 mb-4 lg:mb-8">
     
     <!-- Contactos -->
-    <div class="bg-white rounded-xl border border-slate-200 p-6">
-        <div class="flex items-center justify-between mb-4">
-            <div class="w-12 h-12 rounded-xl flex items-center justify-center" style="background: color-mix(in srgb, var(--color-primary) 10%, transparent);">
+    <div class="bg-white rounded-xl border border-slate-200 p-4 lg:p-6">
+        <div class="flex items-center justify-between mb-2 lg:mb-4">
+            <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-xl flex items-center justify-center" style="background: color-mix(in srgb, var(--color-primary) 10%, transparent);">
                 <svg class="w-6 h-6" style="color: var(--color-primary);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
                 </svg>
@@ -48,46 +48,46 @@
             <span class="text-xs font-medium text-green-700 bg-green-100 px-2 py-1 rounded-full">+{{ contacts_today }} hoy</span>
             {% endif %}
         </div>
-        <p class="text-2xl font-bold text-slate-900">{{ total_contacts|default:0 }}</p>
+        <p class="text-xl lg:text-2xl font-bold text-slate-900">{{ total_contacts|default:0 }}</p>
         <p class="text-sm text-slate-500">Contactos totales</p>
     </div>
     
     <!-- Servicios -->
-    <div class="bg-white rounded-xl border border-slate-200 p-6">
-        <div class="flex items-center justify-between mb-4">
-            <div class="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center">
+    <div class="bg-white rounded-xl border border-slate-200 p-4 lg:p-6">
+        <div class="flex items-center justify-between mb-2 lg:mb-4">
+            <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-xl bg-purple-100 flex items-center justify-center">
                 <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
                 </svg>
             </div>
         </div>
-        <p class="text-2xl font-bold text-slate-900">{{ total_services|default:0 }}</p>
+        <p class="text-xl lg:text-2xl font-bold text-slate-900">{{ total_services|default:0 }}</p>
         <p class="text-sm text-slate-500">Servicios activos</p>
     </div>
     
     <!-- Secciones -->
-    <div class="bg-white rounded-xl border border-slate-200 p-6">
-        <div class="flex items-center justify-between mb-4">
-            <div class="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center">
+    <div class="bg-white rounded-xl border border-slate-200 p-4 lg:p-6">
+        <div class="flex items-center justify-between mb-2 lg:mb-4">
+            <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-xl bg-amber-100 flex items-center justify-center">
                 <svg class="w-6 h-6 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"></path>
                 </svg>
             </div>
         </div>
-        <p class="text-2xl font-bold text-slate-900">{{ total_sections|default:0 }}</p>
+        <p class="text-xl lg:text-2xl font-bold text-slate-900">{{ total_sections|default:0 }}</p>
         <p class="text-sm text-slate-500">Secciones</p>
     </div>
     
     <!-- Estado del sitio -->
-    <div class="bg-white rounded-xl border border-slate-200 p-6">
-        <div class="flex items-center justify-between mb-4">
-            <div class="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center">
+    <div class="bg-white rounded-xl border border-slate-200 p-4 lg:p-6">
+        <div class="flex items-center justify-between mb-2 lg:mb-4">
+            <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-xl bg-green-100 flex items-center justify-center">
                 <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                 </svg>
             </div>
         </div>
-        <p class="text-2xl font-bold text-slate-900">{% if client.is_active %}Activo{% else %}Inactivo{% endif %}</p>
+        <p class="text-xl lg:text-2xl font-bold text-slate-900">{% if client.is_active %}Activo{% else %}Inactivo{% endif %}</p>
         <p class="text-sm text-slate-500">Estado del sitio</p>
     </div>
 </div>
@@ -96,7 +96,7 @@
 <div class="grid lg:grid-cols-3 gap-6">
     
     <!-- Quick Actions -->
-    <div class="lg:col-span-1 min-w-0">
+    <div data-section="quick-actions" class="hidden lg:block lg:col-span-1 min-w-0">
         <div class="bg-white rounded-xl border border-slate-200 p-6">
             <h3 class="font-semibold text-slate-900 mb-4">Acciones rápidas</h3>
             <div class="space-y-3">
@@ -205,7 +205,7 @@
 </div>
 
 <!-- Site Info Card -->
-<div class="mt-6 bg-white rounded-xl border border-slate-200 p-6">
+<div data-section="site-info" class="hidden lg:block mt-6 bg-white rounded-xl border border-slate-200 p-6">
     <h3 class="font-semibold text-slate-900 mb-4">Información del sitio</h3>
     <div class="grid md:grid-cols-3 gap-6">
         <div>

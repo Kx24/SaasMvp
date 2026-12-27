@@ -102,6 +102,8 @@ INSTALLED_APPS = [
 # =============================================================================
 
 MIDDLEWARE = [
+    # #OPS-07: primero, para medir la petición completa
+    'apps.core.request_timing.RequestTimingMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -351,6 +353,11 @@ LOGGING = {
         'apps.tenants': {
             'handlers': ['console'],
             'level': 'DEBUG' if DEBUG else 'INFO',
+            'propagate': False,
+        },
+        'apps.core.request_timing': {
+            'handlers': ['console'],
+            'level': 'INFO',
             'propagate': False,
         },
     },

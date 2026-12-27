@@ -6,6 +6,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 
 from apps.accounts.decorators import tenant_permission_required
+from apps.core.cloudinary_utils import release_cloudinary_file
 from apps.core.tenant_objects import tenant_object_or_404
 from apps.tenants.modules import (
     ModuleLimitReached,
@@ -204,15 +205,10 @@ def gallery_item_edit(request, item_id):
             pass
 
         # Reemplazo de imagen — solo si viene archivo nuevo y es válido
+        old_image = ''
         if 'image' in request.FILES and _image_upload_ok(request, request.FILES['image']):
             try:
                 import cloudinary.uploader
-                # Eliminar imagen anterior
-                if item.image:
-                    try:
-                        cloudinary.uploader.destroy(str(item.image))
-                    except Exception:
-                        pass
                 folder = f"{client.slug}/gallery"
                 result = cloudinary.uploader.upload(
                     request.FILES['image'],
@@ -223,12 +219,16 @@ def gallery_item_edit(request, item_id):
                         'fetch_format': 'auto', 'quality': 'auto',
                     }],
                 )
+                old_image = str(item.image or '')
                 item.image = result['public_id']
+                item.media = None
             except Exception as e:
                 logger.error(f"[Gallery] Error reemplazando imagen: {e}")
                 messages.error(request, 'Error al subir la imagen. Los demás cambios sí fueron guardados.')
 
         item.save()
+        # Después de guardar: si un medio de Medios usa el archivo, se conserva.
+        release_cloudinary_file(old_image, exclude=(GalleryItem, item.pk))
         messages.success(request, 'Imagen actualizada correctamente.')
         return redirect(redirect_url)
 

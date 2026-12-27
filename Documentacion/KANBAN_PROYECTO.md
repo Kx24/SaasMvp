@@ -8,6 +8,8 @@
 
 ## 🌙 Retomar aquí (actualizado 2026-12-13)
 
+**Ronda 23 (2026-12-23):** `BOLT-95` (`OPS-07`, medición) implementada: log por petición + `gunicorn.conf.py` con hilos. Tras desplegar, leer los `total_ms`/`db_ms` en los logs de Render (Runbook 2d-bis) para confirmar si la lentitud es Neon despertando o la app.
+
 **📍 Estado (2026-12-13):** **producción al día con `develop`**: `main` = `26fb6c0` (PR #21), Manual Deploy hecho por el dueño y verificado en vivo. Incluye rondas 18 y 19 (`BOLT-83`…`87`: Medios, subida múltiple, video por URL, pool de medios `MOD-01` 3a, rate limit y TOTP de `/superadmin/` con TOTP **apagado**), Django 5.2.20 (`6ed00f6`, 7 CVE) y el paquete rápido de la home (hero sin cifras inventadas `d09ec20`; "Sobre nosotros" sin "< 24 h", columnas alineadas `9995860`). 1076 tests en verde. Antes del deploy, producción corría `39cabaf` (PR #12, 2026-12-08). La rama por defecto de GitHub sigue siendo `main`.
 **Sesión 2026-12-13 (resumen):** ① ensayo de `website 0028` en la rama de Neon `ensayo-media-pool` aprobado (10 assets, 0 vacíos, 0 sin referencia, 0 duplicados; reversa e idempotencia OK). Hallazgo: el asset guarda la forma canónica `image/upload/…` y 5 filas viejas la corta; misma imagen, `public_id_in_use` acepta ambas; normalizar en la 3b (decisión ④). ② `config/settings/development.py` ignora `DATABASE_URL` (documentado en `CLAUDE.md` con el método de ensayo contra Neon). ③ Revisión con Playwright (solo lectura) del sitio y del dashboard en producción: público sano (cabeceras, SEO, `/health/` 200 sin 301); pulido del dashboard en `DASH-10`. ④ Análisis UI/UX de la home: genérica de plantilla; paquete rápido ejecutado, rediseño fuera del trimestre (`DECISIONES.md`). ⑤ [`MODELO_NEGOCIO.md`](MODELO_NEGOCIO.md) creado: foto del modelo actual con 8 inconsistencias abiertas.
 **Registro (2026-12-08):** `CONS-16`/`CONS-17` en producción. Hallazgo `ace7bc6`: la CI no tiene `CLOUDINARY_CLOUD_NAME`; un test que dependa de URLs de Cloudinary debe fijar el `cloud_name`.
@@ -171,7 +173,7 @@ Las estimaciones no están medidas; recalibrar al cerrar cada fase.
 ### `DASH` — Dashboard
 | ID | Card | P | Esf. | Definición de hecho |
 |---|---|---|---|---|
-| `DASH-02` | Flujo "Publicar" mobile-first | P1 | XL (~4 d) | Grilla de medios tipo Instagram sobre `MOD-01`. Una persona no técnica publica sin ayuda; probado con Servelec |
+| `DASH-02` | Flujo "Publicar" mobile-first | P1 | XL (~4 d) | Grilla de medios tipo Instagram sobre `MOD-01`. Una persona no técnica publica sin ayuda; probado con Servelec; `BOLT-96` (`DASH-02a`) ✅ barra inferior móvil: Inicio/Publicar/Mensajes/Más desde `dash_menu`, sin hamburguesa ni htmx; `BOLT-97` (`DASH-02b`) ✅ Publicar e Inicio a 375 px. Falta probar con Servelec |
 | `DASH-03` | Interacción con htmx | P2 | L | Guardar, ocultar y reordenar sin recargar; estados vacíos y de error. Servicios como patrón |
 | `DASH-07` | a11y del dashboard: pantallas sin cubrir y color de marca claro | P2 | M | `dashboard.spec.js` mide solo Inicio y Secciones; falta Marca, Portada, Galería, Mensajes y las pantallas de edición. Además `.btn-primary` y los botones "Editar" ponen texto blanco sobre el color de marca del tenant: con un primario claro no llegan a 4.5:1 (hoy pasa con `#0b5fa5`). Hallado por `BOLT-55` |
 
