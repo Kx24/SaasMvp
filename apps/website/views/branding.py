@@ -1,6 +1,7 @@
 import logging
 
 from django.contrib import messages
+from django.db.models import Count, Min, Q
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -69,8 +70,14 @@ def dashboard(request):
     # Métricas
     visible_contacts = exclude_blocked(
         ContactSubmission.objects.filter(client=client, is_spam=False), client)
-    total_contacts = visible_contacts.count()
-    contacts_today = visible_contacts.filter(created_at__date=today).count()
+    contact_counts = visible_contacts.aggregate(
+        total=Count('id'),
+        today=Count('id', filter=Q(created_at__date=today)),
+        unread=Count('id', filter=Q(status='new')),
+    )
+    unread_count = contact_counts['unread']
+    # El menú (`dashboard_menu`) muestra este mismo número: no lo vuelve a consultar.
+    request.unread_contacts = unread_count
     
     total_services = Service.objects.filter(client=client, is_active=True).count()
     total_sections = Section.objects.filter(client=client, is_active=True).count()
@@ -86,22 +93,19 @@ def dashboard(request):
     open_data_requests = 0
     next_data_request_due = None
     if has_dashboard_permission(request.user, client, 'view_contacts'):
-        open_qs = DataSubjectRequest.objects.filter(
+        open_requests = DataSubjectRequest.objects.filter(
             client=client, status__in=DataSubjectRequest.OPEN_STATUSES,
-        )
-        open_data_requests = open_qs.count()
-        first = open_qs.order_by('due_at').first()
-        next_data_request_due = first.due_at if first else None
-
-    unread_count = visible_contacts.filter(status='new').count()
+        ).aggregate(total=Count('id'), next_due=Min('due_at'))
+        open_data_requests = open_requests['total']
+        next_data_request_due = open_requests['next_due']
 
     context = {
         'next_steps': build_next_steps(request.user, client, unread_count),
         'open_data_requests': open_data_requests,
         'next_data_request_due': next_data_request_due,
         'client': client,
-        'total_contacts': total_contacts,
-        'contacts_today': contacts_today,
+        'total_contacts': contact_counts['total'],
+        'contacts_today': contact_counts['today'],
         'total_services': total_services,
         'total_sections': total_sections,
         'recent_contacts': recent_contacts,
