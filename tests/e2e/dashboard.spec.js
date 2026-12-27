@@ -11,7 +11,7 @@ const ORIGIN = 'http://dash-e2e.localhost:8811';
 const OWNER = { username: 'owner-e2e', password: 'e2e-only-owner-pass' };
 
 async function login(page) {
-  // Sin `next` el login vuelve a la home pública.
+  // `next` explícito: no depende del destino por defecto del login.
   await page.goto(`${ORIGIN}/auth/login/?next=/dashboard/`);
   await page.fill('#username', OWNER.username);
   await page.fill('#password', OWNER.password);
@@ -43,6 +43,15 @@ test.describe('dashboard', () => {
     await page.fill('#password', 'incorrecta');
     await page.click('button[type="submit"]');
     await expect(page).not.toHaveURL(/\/dashboard/);
+  });
+
+  // PERF-01: sin `next`, el dueño entra directo a su panel.
+  test('login sin next entra directo al dashboard', async ({ page }) => {
+    await page.goto(`${ORIGIN}/auth/login/`);
+    await page.fill('#username', OWNER.username);
+    await page.fill('#password', OWNER.password);
+    await page.click('button[type="submit"]');
+    await expect(page).toHaveURL(/\/dashboard\/$/);
   });
 
   // Los errores de consola los vigila el fixture automático (fixtures.js, #TOOL-09).

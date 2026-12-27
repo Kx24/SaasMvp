@@ -39,12 +39,16 @@ def dashboard_menu(request):
     }
     if client is not None and any(e.url_name == 'dashboard_contacts' for e in entries):
         # Contador de "Mensajes" del menú: nuevos, sin spam ni correos bloqueados.
-        from apps.website.models import ContactSubmission, exclude_blocked
+        # El Inicio ya lo calculó y lo deja en el request (PERF-01).
+        unread = getattr(request, 'unread_contacts', None)
+        if unread is None:
+            from apps.website.models import ContactSubmission, exclude_blocked
 
-        context['unread_contacts'] = exclude_blocked(
-            ContactSubmission.objects.filter(client=client, status='new', is_spam=False),
-            client,
-        ).count()
+            unread = exclude_blocked(
+                ContactSubmission.objects.filter(client=client, status='new', is_spam=False),
+                client,
+            ).count()
+        context['unread_contacts'] = unread
     return context
 
 

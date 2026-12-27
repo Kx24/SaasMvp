@@ -13,6 +13,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
 
+from apps.accounts.permissions import has_dashboard_permission
 from apps.core.rate_limit import RateLimiter
 
 # #MED-05b: mismo texto para credenciales inválidas y para rate limit —
@@ -62,6 +63,14 @@ def _safe_next_url(request):
     return ''
 
 
+def _landing_after_login(user, request):
+    """Dashboard del sitio si el usuario puede verlo; si no, la portada (PERF-01)."""
+    client = getattr(request, 'client', None)
+    if client is not None and has_dashboard_permission(user, client, 'view_dashboard'):
+        return 'dashboard'
+    return 'home'
+
+
 @never_cache
 @ensure_csrf_cookie
 def client_login(request):
@@ -84,7 +93,7 @@ def client_login(request):
       Mensaje de error único → no revela si el usuario existe.
     """
     if request.user.is_authenticated:
-        return redirect('home')
+        return redirect(_landing_after_login(request.user, request))
 
     if request.method == 'POST':
         username = request.POST.get('username', '')
@@ -109,7 +118,7 @@ def client_login(request):
 
             if not (user.is_superuser or user.is_staff):
                 messages.success(request, f'¡Bienvenido {user.username}!')
-            return redirect(next_url or 'home')
+            return redirect(next_url or _landing_after_login(user, request))
 
         # Genérico a propósito — no filtra existencia de usuario
         limiter.increment()  # solo los intentos FALLIDOS consumen cupo

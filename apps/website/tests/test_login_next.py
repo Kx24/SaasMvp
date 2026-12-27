@@ -48,17 +48,17 @@ class LoginNextTestCase(TestCase):
     def test_external_next_is_discarded(self):
         response = self._login('?next=https://evil.example/x')
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.url, reverse('home'))
+        self.assertEqual(response.url, reverse('dashboard'))
 
     def test_protocol_relative_next_is_discarded(self):
         response = self._login('?next=//evil.example/x')
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.url, reverse('home'))
+        self.assertEqual(response.url, reverse('dashboard'))
 
-    def test_no_next_goes_home(self):
+    def test_no_next_goes_to_dashboard(self):
         response = self._login()
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.url, reverse('home'))
+        self.assertEqual(response.url, reverse('dashboard'))
 
     def test_login_form_preserves_next(self):
         response = self.client.get(reverse('client_login') + '?next=/dashboard/', HTTP_HOST=HOST)

@@ -211,11 +211,7 @@
         <div>
             <p class="text-xs text-slate-500 uppercase tracking-wider mb-1">Dominio</p>
             <p class="text-sm font-medium text-slate-900">
-                {% if client.primary_domain %}
-                {{ client.primary_domain.domain }}
-                {% else %}
-                No configurado
-                {% endif %}
+                {% with primary=client.primary_domain %}{{ primary.domain|default:"No configurado" }}{% endwith %}
             </p>
         </div>
         <div>
