@@ -9,7 +9,7 @@ puede importarlo directo sin pasar por subprocess.
 
 Hosts externos reales auditados en el código (no una lista genérica):
 Google Fonts (`docs/design-system.md`, #AUD-11), Alpine.js (jsdelivr),
-htmx (unpkg), Google Analytics (opcional, `client.settings.google_analytics_id`),
+Google Analytics (opcional, `client.settings.google_analytics_id`),
 imágenes de Cloudinary (`apps/core/cloudinary_utils.py`).
 
 `style-src`/`script-src` necesitan 'unsafe-inline': los temas usan
@@ -61,7 +61,6 @@ CONTENT_SECURITY_POLICY = {
         "script-src": [
             SELF, UNSAFE_INLINE, UNSAFE_EVAL,
             "https://cdn.jsdelivr.net",
-            "https://unpkg.com",
             "https://www.googletagmanager.com",
         ],
         "style-src": [SELF, UNSAFE_INLINE, "https://fonts.googleapis.com"],
