@@ -1,98 +1,189 @@
 /**
  * AndesScale — canvas_global.js
- * Malla de nodos reactiva al pulso. Fijada en toda la página (position: fixed).
- * Pulsos emitidos desde el logo principal (#logo-principal).
+ * Malla de nodos reactiva al pulso que emite el logo (#logo-principal).
+ * Dibuja el fondo fijo (#globalCanvas) y, si existe, el del hero (#heroCanvas).
+ *
+ * PERF-04: ocupaba el procesador del celular mientras se escribía el login.
+ * - 30 cuadros por segundo; la velocidad depende del tiempo, no de la pantalla.
+ * - Las líneas en reposo de una misma dirección salen en un solo trazo.
+ * - Se detiene si no se ve, con la pestaña oculta o al escribir en un campo.
  */
 (function () {
-    document.addEventListener('DOMContentLoaded', function () {
-        const canvas = document.getElementById('globalCanvas');
-        if (!canvas) return;
+    const SPACING = 70;
+    const MAX_CONNECTION_DIST = 110;
+    const PULSE_INTERVAL = 2200;
+    const PULSE_WIDTH = 40;
+    const FRAME_MS = 1000 / 30;
+    const BASE_FRAME_MS = 1000 / 60; // speed está en px por cuadro a 60 fps
+    const IDLE = 0.01;
+    // Vecinos de cada nodo: derecha, abajo y las dos diagonales. El resto queda
+    // siempre a más de MAX_CONNECTION_DIST.
+    const DIRECTIONS = [[1, 0], [0, 1], [1, 1], [1, -1]];
 
+    const FIELDS = 'input, textarea, select';
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    function createMesh(canvas, speed, push) {
         const ctx = canvas.getContext('2d');
+        let nodes = [];
+        let links = []; // una lista de pares por dirección
+        let pulses = [];
+        let sincePulse = 0;
 
         function resize() {
-            canvas.width  = window.innerWidth;
-            canvas.height = window.innerHeight;
-        }
-        resize();
-        window.addEventListener('resize', () => { resize(); initGrid(); });
-
-        /* ── Configuración ── */
-        const SPACING            = 70;
-        const MAX_CONNECTION_DIST = 110;
-        const PULSE_INTERVAL     = 2200;
-
-        let nodes  = [];
-        let pulses = [];
-
-        function getEmitter() {
-            const el = document.getElementById('logo-principal');
-            if (el) {
-                const rect = el.getBoundingClientRect();
-                return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-            }
-            return { x: canvas.width * 0.5, y: canvas.height * 0.5 };
-        }
-
-        function initGrid() {
+            const width = canvas.offsetWidth;
+            const height = canvas.offsetHeight;
+            if (canvas.width === width && canvas.height === height && nodes.length) return;
+            canvas.width = width;
+            canvas.height = height;
+            const cols = Math.ceil(width / SPACING) + 1;
+            const rows = Math.ceil(height / SPACING) + 1;
             nodes = [];
-            const cols = Math.ceil(canvas.width  / SPACING);
-            const rows = Math.ceil(canvas.height / SPACING);
-            for (let x = 0; x <= cols; x++) {
-                for (let y = 0; y <= rows; y++) {
-                    nodes.push({ baseX: x * SPACING, baseY: y * SPACING, x: x * SPACING, y: y * SPACING, active: 0 });
+            for (let c = 0; c < cols; c++) {
+                for (let r = 0; r < rows; r++) {
+                    const x = c * SPACING;
+                    const y = r * SPACING;
+                    nodes.push({ baseX: x, baseY: y, x: x, y: y, active: 0 });
                 }
             }
+            links = DIRECTIONS.map(([dc, dr]) => {
+                const pairs = [];
+                for (let c = 0; c + dc < cols; c++) {
+                    for (let r = 0; r < rows; r++) {
+                        if (r + dr < 0 || r + dr >= rows) continue;
+                        pairs.push([nodes[c * rows + r], nodes[(c + dc) * rows + r + dr]]);
+                    }
+                }
+                return pairs;
+            });
+            draw();
         }
-        initGrid();
 
         function spawnPulse() {
-            const e = getEmitter();
-            pulses.push({ x: e.x, y: e.y, radius: 0, speed: 1.5, maxRadius: Math.max(canvas.width, canvas.height) });
+            const logo = document.getElementById('logo-principal');
+            const rect = logo && logo.getBoundingClientRect();
+            pulses.push({
+                x: rect ? rect.left + rect.width / 2 : canvas.width / 2,
+                y: rect ? rect.top + rect.height / 2 : canvas.height / 2,
+                radius: 0,
+            });
         }
-        setInterval(spawnPulse, PULSE_INTERVAL);
 
-        function draw() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        function step(ms) {
+            const frames = ms / BASE_FRAME_MS;
+            const maxRadius = Math.max(canvas.width, canvas.height);
+            sincePulse += ms;
+            if (sincePulse >= PULSE_INTERVAL) {
+                sincePulse = 0;
+                spawnPulse();
+            }
+            for (const p of pulses) p.radius += speed * frames;
+            pulses = pulses.filter((p) => p.radius < maxRadius);
 
-            pulses = pulses.filter(p => p.radius < p.maxRadius);
-            for (const p of pulses) p.radius += p.speed;
-
+            const decay = Math.pow(0.92, frames);
             for (const node of nodes) {
                 node.x = node.baseX;
                 node.y = node.baseY;
-                node.active *= 0.92;
+                node.active *= decay;
                 for (const p of pulses) {
-                    const dx   = node.baseX - p.x;
-                    const dy   = node.baseY - p.y;
+                    const dx = node.baseX - p.x;
+                    const dy = node.baseY - p.y;
                     const dist = Math.sqrt(dx * dx + dy * dy);
                     const diff = Math.abs(dist - p.radius);
-                    if (diff < 40) {
-                        const force = 1 - diff / 40;
-                        if (dist !== 0) { node.x += (dx / dist) * force * 8; node.y += (dy / dist) * force * 8; }
-                        node.active = Math.max(node.active, force);
+                    if (diff >= PULSE_WIDTH) continue;
+                    const force = 1 - diff / PULSE_WIDTH;
+                    if (dist !== 0) {
+                        node.x += (dx / dist) * force * push;
+                        node.y += (dy / dist) * force * push;
                     }
+                    node.active = Math.max(node.active, force);
                 }
             }
-
-            for (let i = 0; i < nodes.length; i++) {
-                for (let j = i + 1; j < nodes.length; j++) {
-                    const dx   = nodes[i].x - nodes[j].x;
-                    const dy   = nodes[i].y - nodes[j].y;
-                    const dist = Math.sqrt(dx * dx + dy * dy);
-                    if (dist < MAX_CONNECTION_DIST) {
-                        const alpha = 0.08 + (nodes[i].active + nodes[j].active) * 0.35;
-                        ctx.beginPath();
-                        ctx.moveTo(nodes[i].x, nodes[i].y);
-                        ctx.lineTo(nodes[j].x, nodes[j].y);
-                        ctx.strokeStyle = `rgba(29, 78, 216, ${alpha})`;
-                        ctx.lineWidth   = 1;
-                        ctx.stroke();
-                    }
-                }
-            }
-            requestAnimationFrame(draw);
         }
-        draw();
-    });
+
+        function strokeLines(pairs, alpha) {
+            ctx.strokeStyle = `rgba(29, 78, 216, ${alpha})`;
+            ctx.beginPath();
+            for (const [a, b] of pairs) {
+                ctx.moveTo(a.x, a.y);
+                ctx.lineTo(b.x, b.y);
+            }
+            ctx.stroke();
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.lineWidth = 1;
+            for (const pairs of links) {
+                const idle = [];
+                for (const pair of pairs) {
+                    const [a, b] = pair;
+                    const active = a.active + b.active;
+                    if (Math.hypot(a.x - b.x, a.y - b.y) >= MAX_CONNECTION_DIST) continue;
+                    if (active < IDLE) idle.push(pair);
+                    else strokeLines([pair], 0.08 + active * 0.35);
+                }
+                strokeLines(idle, 0.08);
+            }
+        }
+
+        return { canvas, resize, step, draw, visible: true };
+    }
+
+    function start() {
+        const meshes = [];
+        [['globalCanvas', 1.5, 8], ['heroCanvas', 2.5, 12]].forEach(([id, speed, push]) => {
+            const canvas = document.getElementById(id);
+            if (canvas) meshes.push(createMesh(canvas, speed, push));
+        });
+        if (!meshes.length) return;
+
+        let request = null;
+        let last = 0;
+
+        const typing = () => !!document.activeElement && document.activeElement.matches(FIELDS);
+
+        function frame(now) {
+            request = requestAnimationFrame(frame);
+            const elapsed = now - last;
+            // -1: tolera que el cuadro llegue apenas antes de tiempo.
+            if (elapsed < FRAME_MS - 1) return;
+            last = now;
+            for (const mesh of meshes) {
+                if (!mesh.visible) continue;
+                mesh.step(Math.min(elapsed, 100)); // sin saltos al volver de una pausa
+                mesh.draw();
+            }
+        }
+
+        function update() {
+            const run = !document.hidden && !reducedMotion.matches && !typing()
+                && meshes.some((mesh) => mesh.visible);
+            if (run && request === null) {
+                request = requestAnimationFrame(frame);
+            } else if (!run && request !== null) {
+                cancelAnimationFrame(request);
+                request = null;
+            }
+        }
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                meshes.find((mesh) => mesh.canvas === entry.target).visible = entry.isIntersecting;
+            });
+            update();
+        });
+        meshes.forEach((mesh) => { mesh.resize(); observer.observe(mesh.canvas); });
+
+        window.addEventListener('resize', () => meshes.forEach((mesh) => mesh.resize()));
+        document.addEventListener('visibilitychange', update);
+        document.addEventListener('focusin', update);
+        // Al pasar de un campo a otro el foco queda un instante en la página.
+        document.addEventListener('focusout', () => setTimeout(update, 0));
+        reducedMotion.addEventListener('change', update);
+        update();
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
 })();
