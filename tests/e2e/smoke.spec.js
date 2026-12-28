@@ -132,24 +132,8 @@ for (const tenant of TENANTS) {
     }
 
     if (tenant.alpineUi) {
-      // TOOL-09: los tres síntomas de CONS-14 (Alpine muerto por la CSP).
-      test('menú móvil cerrado al cargar, abre y cierra con Escape', async ({ page }) => {
-        await page.setViewportSize({ width: 375, height: 812 });
-        await page.goto('/');
-
-        const toggle = page.locator('button[aria-controls="mobile-menu"]');
-        const menu = page.locator('#mobile-menu');
-        await expect(menu).toBeHidden();
-        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-
-        await toggle.click();
-        await expect(menu).toBeVisible();
-        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-
-        await page.keyboard.press('Escape');
-        await expect(menu).toBeHidden();
-      });
-
+      // TOOL-09: síntomas de CONS-14 (Alpine muerto por la CSP). El menú móvil ya
+      // no usa Alpine: ver navbar_mobile.spec.js (UX-01).
       test('una tarjeta de servicio abre su detalle', async ({ page }) => {
         await page.goto('/');
 
