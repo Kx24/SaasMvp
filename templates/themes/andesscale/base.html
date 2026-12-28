@@ -128,10 +128,13 @@
 </head>
 <body class="bg-white text-slate-900">
 
-    {# Canvas global — malla de nodos reactiva al logo, visible en toda la página #}
+    {# Malla animada de fondo (y del hero). login.html vacía este bloque (PERF-04). #}
+    {% block background %}
     <canvas id="globalCanvas"
             class="fixed inset-0 w-full h-full pointer-events-none z-0 opacity-40"
             aria-hidden="true"></canvas>
+    <script src="{% static 'js/clients/andesscale/canvas_global.js' %}" defer></script>
+    {% endblock %}
 
     {% include "components/navbar.html" with variant="stripe" %}
 
@@ -191,8 +194,6 @@
         {# Los anchors (/#servicios...) los resuelve el navegador: scroll suave#}
 {#           y compensación del navbar vienen del CSS de arriba (scroll-padding). #}
     </script>
-
-    <script src="{% static 'js/clients/andesscale/canvas_global.js' %}" defer></script>
 
     {% block extra_js %}{% endblock %}
 
