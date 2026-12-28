@@ -12,9 +12,6 @@
 {% endblock %}
 
 {% block extra_js %}
-{# Canvas del hero — solo necesario en home #}
-<script src="{% static 'js/clients/andesscale/canvas_hero.js' %}" defer></script>
-
 {# Alpine component servicios + función global — solo en home #}
 <script>
 document.addEventListener('alpine:init', () => {

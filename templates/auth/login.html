@@ -12,6 +12,9 @@
 {# Mensajes en línea dentro de la tarjeta; sin toast duplicado del base. #}
 {% block messages %}{% endblock %}
 
+{# Sin la malla animada de andesscale: frenaba el celular al escribir (PERF-04). #}
+{% block background %}{% endblock %}
+
 {% block content %}
 <div class="relative min-h-[calc(100dvh-4rem)] flex items-center justify-center bg-slate-50 px-4 pt-28 pb-16 sm:px-6">
     <div class="w-full max-w-md">
