@@ -49,6 +49,15 @@ module.exports = {
         body: ['var(--font-sans)', 'system-ui', 'sans-serif'],
         display: ['var(--font-display)', 'system-ui', 'sans-serif'],
       },
+      // Entrada del menú móvil (navbar_stripe, UX-01).
+      keyframes: {
+        'menu-fade': { from: { opacity: '0' } },
+        'menu-drop': { from: { transform: 'translateY(-0.5rem)' } },
+      },
+      animation: {
+        'menu-fade': 'menu-fade 0.15s ease-out',
+        'menu-drop': 'menu-drop 0.2s ease-out',
+      },
     },
   },
   plugins: [],

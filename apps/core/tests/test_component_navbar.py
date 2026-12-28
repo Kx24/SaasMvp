@@ -105,3 +105,30 @@ class NavbarEquivalenceTest(SimpleTestCase):
                 base = (TEMPLATES_DIR / 'themes' / theme / 'base.html').read_text(encoding='utf-8')
                 self.assertIn('components/navbar.html', base)
                 self.assertNotIn('themes/%s/components/navbar.html' % theme, base)
+
+
+class StripeMobileMenuTest(SimpleTestCase):
+    """UX-01: menú móvil de andesscale con <details> nativo y grupo "Cuenta"."""
+
+    def mobile(self, user):
+        html = render_to_string('components/navbar.html', {
+            'variant': 'stripe', 'client': NS(name='Cliente X', settings=NS()), 'user': user})
+        self.assertIn('<details id="mobile-nav"', html)
+        return html.split('<details id="mobile-nav"')[1].split('</details>')[0]
+
+    def test_opens_without_alpine(self):
+        self.assertNotRegex(self.mobile(ANON), r'x-show|x-cloak|@click|x-transition')
+
+    def test_account_group_by_role(self):
+        for user, present, absent in (
+            (ANON, ['Iniciar sesión'], ['Mi panel', 'Admin', 'Cerrar sesión']),
+            (USER, ['ana', 'Mi panel', 'Cerrar sesión'], ['Iniciar sesión', 'Admin']),
+            (STAFF, ['root', 'Mi panel', 'Admin', 'Cerrar sesión'], ['Iniciar sesión']),
+        ):
+            with self.subTest(user=getattr(user, 'username', 'anon')):
+                html = self.mobile(user)
+                self.assertIn('Cuenta', html)
+                for text in present:
+                    self.assertIn(text, html)
+                for text in [*absent, 'Empezar ahora', 'btn-stripe']:
+                    self.assertNotIn(text, html)

@@ -1,0 +1,17 @@
+{% comment %}
+  Fila del menú móvil de navbar_stripe (UX-01), con el estilo de `.nav-item` de la barra lateral del dashboard.
+  Parámetros: href, label, icon; `loading` cambia el icono por un indicador de carga al tocarla; `new_tab` abre en otra pestaña.
+{% endcomment %}
+<li>
+    <a href="{{ href }}"{% if request.path == href %} aria-current="page"{% endif %}{% if loading %} data-loading{% endif %}{% if new_tab %} target="_blank" rel="noopener"{% endif %}
+       class="group/item flex items-center gap-3 px-3 min-h-[48px] rounded-lg border-l-[3px] border-transparent text-base text-slate-600 transition-colors hover:bg-primary/[0.08] hover:text-primary-a11y active:bg-primary/[0.12] active:border-primary aria-[current=page]:bg-primary/[0.12] aria-[current=page]:border-primary aria-[current=page]:text-primary-a11y aria-[current=page]:font-semibold focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30">
+        <svg class="w-5 h-5 shrink-0 group-aria-busy/item:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{% if icon == 'grid' %}M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z{% elif icon == 'users' %}M17 20h5v-2a3 3 0 00-5.36-1.86M17 20H7m10 0v-2c0-.66-.13-1.28-.36-1.86M7 20H2v-2a3 3 0 015.36-1.86M7 20v-2c0-.66.13-1.28.36-1.86m0 0a5 5 0 019.28 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z{% elif icon == 'mail' %}M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z{% elif icon == 'login' %}M11 16l4-4m0 0l-4-4m4 4H3m8 4v1a3 3 0 003 3h4a3 3 0 003-3V7a3 3 0 00-3-3h-4a3 3 0 00-3 3v1{% elif icon == 'home' %}M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6{% elif icon == 'shield' %}M9 12l2 2 4-4M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z{% elif icon == 'logout' %}M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1{% endif %}"/>
+        </svg>
+        {% if loading %}<svg class="hidden w-5 h-5 shrink-0 animate-spin text-primary group-aria-busy/item:block" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+        </svg>{% endif %}
+        {{ label }}
+    </a>
+</li>
