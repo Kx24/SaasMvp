@@ -28,16 +28,15 @@ Dos superficies sobre el mismo código: **sitio público** (`/`, distinto por te
 | Tecnología | Qué hace en este proyecto | Dónde vive |
 |---|---|---|
 | **Python + Django 5.2** (Render fija `PYTHON_VERSION=3.11.0`; el entorno local corre 3.13 — desalineado, `SEC-10`) | Framework web: modelos (ORM), vistas, templates, admin, auth, sesiones, migraciones | `config/`, `apps/` |
-| **PostgreSQL en Neon** | Base de datos de producción (serverless). Se conecta por `DATABASE_URL` | `config/settings/production.py` vía `dj_database_url` |
+| **PostgreSQL en Neon** | Base de datos de producción (serverless), en `us-west-2` (Oregon), la misma región que Render (`PERF-02`). Se conecta por `DATABASE_URL` | `config/settings/production.py` vía `dj_database_url` |
 | **SQLite** | Base local de desarrollo (`db.sqlite3`) y de pruebas E2E (`db_e2e.sqlite3`) | `config/settings/development.py`, `e2e.py` |
 | **Render** | Hosting: un web service `saasmvp`. `render.yaml` declara además 2 crons (`contact-digest`, `send-pending-emails`) que **hoy no existen** en el dashboard real (`OPS-06`) | `render.yaml`, `build.sh`, `Procfile` |
 | **gunicorn** | Servidor WSGI que ejecuta Django en Render | `startCommand` en `render.yaml` |
-| **WhiteNoise** | Sirve los archivos estáticos (CSS/JS) desde el mismo proceso | `MIDDLEWARE` en `base.py` |
+| **WhiteNoise** | Sirve los archivos estáticos (CSS/JS) desde el mismo proceso, con hash en el nombre y caché larga (`PERF-03`) | `MIDDLEWARE` en `base.py`, `STORAGES` en `production.py` |
 | **Cloudinary** | Almacena y transforma imágenes/video (recortes, formatos, `srcset`). Carpeta por tenant: `tenants/{slug}/…` | `apps/core/cloudinary_utils.py` (único punto de entrada), `apps/website/templatetags/cloudinary_tags.py` |
 | **Tailwind CSS 3** | Estilos por utilidades, **compilado** en el build (no CDN). Los colores/fuentes apuntan a variables CSS, no a valores fijos | `tailwind.config.js`, `static/css/input.css` → `output.css`, `npm run build:css` |
 | **Variables CSS de marca** | `ClientSettings` (colores, fuente, logo) se inyecta en `:root` de cada `base.html`; así un mismo tema toma la marca de cada cliente | `templates/**/base.html`, `apps/tenants/fonts.py` |
 | **Alpine.js 3.16** | Interactividad pequeña en el navegador (menús, drawer móvil, toggles) | `<script>` en los `base.html` |
-| **htmx 1.9** | Actualizar partes de la página sin recargar. Cargado en el dashboard pero casi sin uso (`DASH-03`) | `templates/dashboard/base.html`, `templates/partials/` |
 | **MercadoPago (SDK 2.3)** | Cobro del plan con Checkout Bricks + webhook firmado. Hoy **apagado a propósito** (sin `MP_*`) | `apps/orders/services/mercadopago_service.py`, `apps/orders/views.py` |
 | **Zoho Mail (SMTP)** | Envío de correo transaccional | `EMAIL_*` en `production.py`; `apps/orders/services/email_service.py::EmailService` |
 | **`EmailOutbox`** | Cola de correo en base de datos (envío diferido por cron). Hoy `EMAIL_ASYNC=False`: se envía directo | `apps/core/models.py`, comando `send_pending_emails` |

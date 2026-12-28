@@ -7,7 +7,7 @@ SaaS multi-tenant en Django: un mismo despliegue sirve varios sitios de clientes
 - Django 5.2, Python 3 (`requirements.txt`; herramientas de desarrollo en `requirements-dev.txt`)
 - Base de datos: Neon (Postgres) en producción vía `dj_database_url`; SQLite en desarrollo
 - Media: Cloudinary (ver `docs/CLOUDINARY.md`)
-- Frontend: Tailwind (build con `npm run build:css`) + htmx; E2E con Playwright
+- Frontend: Tailwind (build con `npm run build:css`); E2E con Playwright
 - Pagos: Mercado Pago; hosting: Render
 
 ## Cómo levantar

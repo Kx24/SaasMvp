@@ -45,7 +45,6 @@ class SecurityHeadersDictTestCase(TestCase):
         self.assertIn('https://fonts.googleapis.com', directives['style-src'])
         self.assertIn('https://fonts.gstatic.com', directives['font-src'])
         self.assertIn('https://cdn.jsdelivr.net', directives['script-src'])
-        self.assertIn('https://unpkg.com', directives['script-src'])
         self.assertIn('https://res.cloudinary.com', directives['img-src'])
 
     def test_media_upload_and_youtube_thumbnails_allowed(self):

@@ -282,12 +282,9 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
-# WhiteNoise para servir archivos estáticos
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
-
-# AGREGAR ESTO PARA ARREGLAR LA CARGA DE IMÁGENES
-# Esto asegura que cualquier ImageField use Cloudinary si no usas CloudinaryField explícitamente
-DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
+# Los backends de estáticos con hash van en STORAGES, solo en production.py
+# (necesitan collectstatic). Las imágenes usan CloudinaryField, que no pasa
+# por el storage por defecto de Django.
 
 # =============================================================================
 # SESSIONS

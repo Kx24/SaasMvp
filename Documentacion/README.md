@@ -39,7 +39,7 @@ AndesScale es una plataforma SaaS (Software as a Service) construida sobre Djang
 | Capa | Tecnología |
 |---|---|
 | Backend | Django 5.2, Python 3.11 |
-| Frontend | Tailwind CSS, Alpine.js, HTMX |
+| Frontend | Tailwind CSS, Alpine.js |
 | Base de datos | Neon (PostgreSQL serverless) |
 | Media | Cloudinary (imágenes + video) |
 | Pagos | MercadoPago |
