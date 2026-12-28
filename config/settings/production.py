@@ -113,7 +113,12 @@ DATABASES = {
 # ==============================================================================
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+# Nombre con hash + caché larga (PERF-03). Django 5.1 dejó de leer
+# STATICFILES_STORAGE: sin STORAGES los estáticos salen con max-age=60.
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+}
 
 if 'whitenoise.middleware.WhiteNoiseMiddleware' not in MIDDLEWARE:
     security_index = MIDDLEWARE.index('django.middleware.security.SecurityMiddleware')
