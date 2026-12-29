@@ -1,7 +1,7 @@
 <!-- 
  ANDESSCALE — components/hero.html
    Incluye: copy principal, mockup dashboard, marquee tech stack.
-   Canvas heroCanvas es decorativo — lo dibuja canvas_global.js (base.html).
+   La malla es decorativa: clase .mesh, definida en base.html.
  
 -->
 
@@ -14,9 +14,7 @@
          x-data="{ mouseX: 0, mouseY: 0 }"
          @mousemove="mouseX = $event.clientX / window.innerWidth; mouseY = $event.clientY / window.innerHeight">
 
-    <canvas id="heroCanvas"
-            class="absolute inset-0 w-full h-full pointer-events-none z-0 opacity-60"
-            aria-hidden="true"></canvas>
+    <div data-mesh class="mesh absolute inset-0 pointer-events-none z-0 opacity-60" aria-hidden="true"></div>
 
     <div class="absolute inset-0 overflow-hidden pointer-events-none z-0" aria-hidden="true">
         <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl animate-float transition-transform duration-1000 ease-out"
