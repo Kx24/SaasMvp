@@ -74,7 +74,7 @@ class ThemeTreeTest(TestCase):
         _make_client(settings.PLATFORM_TENANT_SLUG, 'plat-old.test')
         response = self.client.get(reverse('home'), HTTP_HOST='plat-old.test')
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'js/clients/andesscale/canvas_global.js')
+        self.assertContains(response, 'data-mesh-pulse')
 
     def test_platform_home_html_identical_to_pre_move_fixture(self):
         _make_client(settings.PLATFORM_TENANT_SLUG, 'plat-fixture.test', 'themes/andesscale')
