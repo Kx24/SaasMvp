@@ -51,12 +51,11 @@ class MobileLayoutTests(FakeCloudinaryMixin, DashboardTestCase):
         self.assertRegex(tag_with(html, 'data-delete-button') if 'data-delete-button' in html
                          else tag_with(html, 'aria-label="Borrar'), r'\bw-11\b')
 
-    def test_inicio_hides_quick_actions_and_site_info_on_mobile(self):
+    def test_inicio_hides_site_info_on_mobile(self):
         html = self.get(reverse('dashboard')).content.decode()
-        for marker in ('data-section="quick-actions"', 'data-section="site-info"'):
-            classes = tag_with(html, marker)
-            self.assertRegex(classes, r'\bhidden\b')
-            self.assertIn('lg:block', classes)
+        classes = tag_with(html, 'data-section="site-info"')
+        self.assertRegex(classes, r'\bhidden\b')
+        self.assertIn('lg:block', classes)
 
     def test_inicio_next_steps_first_and_stats_in_two_columns(self):
         html = self.get(reverse('dashboard')).content.decode()

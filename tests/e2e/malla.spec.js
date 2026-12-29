@@ -1,5 +1,5 @@
-// PERF-04: la malla animada de andesscale no debe competir con quien escribe.
-// Cada cuadro empieza con clearRect: contarlo mide si la malla está dibujando.
+// PERF-05: la malla de andesscale es un fondo quieto y nada ocupa el hilo principal
+// con la página quieta. Un celular lento lo necesita para responder a los toques.
 const { test, expect } = require('./fixtures');
 
 test.use({
@@ -7,62 +7,62 @@ test.use({
   viewport: { width: 390, height: 844 },
 });
 
-test.beforeEach(async ({ page }) => {
+// Solo transform y opacity se animan sin volver a pintar en el hilo principal.
+const endlessAnimations = (page) => page.evaluate(() => document.getAnimations()
+  .filter((a) => a.effect.getComputedTiming().iterations === Infinity)
+  .map((a) => ({
+    name: a.animationName,
+    props: [...new Set(a.effect.getKeyframes().flatMap(Object.keys))]
+      .filter((k) => !['offset', 'computedOffset', 'easing', 'composite'].includes(k)),
+  })));
+
+test('la home no dibuja por JavaScript ni repinta estando quieta', async ({ page }) => {
   await page.addInitScript(() => {
-    window.malla = { globalCanvas: 0, heroCanvas: 0, strokes: 0 };
-    const proto = CanvasRenderingContext2D.prototype;
-    const { clearRect, stroke } = proto;
-    proto.clearRect = function (...args) { window.malla[this.canvas.id] += 1; return clearRect.apply(this, args); };
-    proto.stroke = function (...args) { window.malla.strokes += 1; return stroke.apply(this, args); };
+    window.frames_ = 0;
+    const raf = window.requestAnimationFrame;
+    window.requestAnimationFrame = (cb) => { window.frames_ += 1; return raf.call(window, cb); };
   });
+  await page.goto('/');
+  await expect(page.locator('[data-mesh]').first()).toBeVisible();
+  await expect(page.locator('canvas')).toHaveCount(0);
+  await page.waitForTimeout(800);
+  const before = await page.evaluate(() => window.frames_);
+  await page.waitForTimeout(600);
+  expect(await page.evaluate(() => window.frames_) - before).toBe(0);
+
+  const running = await endlessAnimations(page);
+  expect(running.map((a) => a.name)).toContain('mesh-pulse');
+  const repaint = running.filter((a) => a.props.some((p) => !['transform', 'opacity'].includes(p)));
+  expect(repaint).toEqual([]);
 });
 
-const frames = (page, id) => page.evaluate((key) => window.malla[key], id);
-async function framesDuring(page, id, ms = 600) {
-  const before = await frames(page, id);
-  await page.waitForTimeout(ms);
-  return (await frames(page, id)) - before;
+for (const width of [390, 1440]) {
+  test(`el pulso sale del logo y no ensancha la página (${width} px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/');
+    const gap = await page.evaluate(() => {
+      const center = (el) => {
+        const r = el.getBoundingClientRect();
+        return [r.left + r.width / 2, r.top + r.height / 2];
+      };
+      const [x, y] = center(document.querySelector('[data-mesh-pulse]'));
+      const [lx, ly] = center(document.getElementById('logo-principal'));
+      return Math.hypot(x - lx, y - ly);
+    });
+    expect(gap).toBeLessThan(12);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  });
 }
 
-test('el login no carga la malla', async ({ page }) => {
-  const scripts = [];
-  page.on('request', (r) => { if (/\/js\/clients\//.test(r.url())) scripts.push(r.url()); });
+test('el login no lleva malla', async ({ page }) => {
   await page.goto('/auth/login/');
   await expect(page.locator('#username')).toBeVisible();
-  await expect(page.locator('canvas')).toHaveCount(0);
-  expect(scripts).toEqual([]);
+  await expect(page.locator('[data-mesh], [data-mesh-pulse], canvas')).toHaveCount(0);
 });
 
-test('la home la anima, con pocos trazos por cuadro', async ({ page }) => {
-  await page.goto('/');
-  await expect.poll(() => frames(page, 'heroCanvas')).toBeGreaterThan(5);
-  expect(await framesDuring(page, 'globalCanvas')).toBeGreaterThan(5);
-  // Antes: un trazo por línea (~290 por cuadro a este ancho).
-  const perFrame = await page.evaluate(() => window.malla.strokes / (window.malla.globalCanvas + window.malla.heroCanvas));
-  expect(perFrame).toBeLessThan(120);
-});
-
-test('se detiene al escribir y sigue al salir del campo', async ({ page }) => {
-  await page.goto('/');
-  await page.locator('#contacto').getByText('Consulta general', { exact: false }).click();
-  await expect(page.locator('#ms-name')).toBeVisible(); // focus() no hace nada si sigue oculto
-  await page.locator('#ms-name').focus();
-  expect(await framesDuring(page, 'globalCanvas')).toBeLessThanOrEqual(1);
-  await page.locator('#ms-name').blur();
-  expect(await framesDuring(page, 'globalCanvas')).toBeGreaterThan(5);
-});
-
-test('la del hero se detiene cuando no se ve', async ({ page }) => {
-  await page.goto('/');
-  await expect.poll(() => frames(page, 'heroCanvas')).toBeGreaterThan(5);
-  await page.locator('#contacto').scrollIntoViewIfNeeded();
-  await expect.poll(() => framesDuring(page, 'heroCanvas', 300)).toBe(0);
-});
-
-test('con "reducir movimiento" se dibuja quieta', async ({ page }) => {
+test('con "reducir movimiento" el pulso no se repite', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await expect.poll(() => frames(page, 'globalCanvas')).toBeGreaterThan(0);
-  await page.waitForTimeout(300);
-  expect(await framesDuring(page, 'globalCanvas')).toBe(0);
+  await expect(page.locator('[data-mesh]').first()).toBeVisible();
+  expect(await endlessAnimations(page)).toEqual([]);
 });

@@ -1,4 +1,4 @@
-"""DASH-10: el badge de "Contactos totales" solo aparece con contactos hoy."""
+"""DASH-10: el badge de "Mensajes en total" solo aparece con contactos hoy."""
 from django.urls import reverse
 
 from apps.website.models import ContactSubmission

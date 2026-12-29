@@ -97,12 +97,19 @@
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             background-clip: text;
-            background-size: 200% 200%;
-            animation: gradient-shift 8s ease infinite;
         }
-        @keyframes gradient-shift {
-            0%, 100% { background-position: 0% 50%; }
-            50%       { background-position: 100% 50%; }
+        /* Malla de fondo (PERF-05): dibujo quieto; solo el pulso se anima, con transform y opacity. */
+        .mesh {
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='70'%3E%3Cpath d='M0 .5h70M.5 0v70M0 0l70 70M70 0L0 70' fill='none' stroke='%231d4ed8' stroke-opacity='.08'/%3E%3C/svg%3E");
+        }
+        .mesh-pulse {
+            background: radial-gradient(closest-side, transparent 86%, rgba(29,78,216,0.16) 94%, transparent 100%);
+            animation: mesh-pulse 4.4s linear infinite;
+            will-change: transform, opacity;
+        }
+        @keyframes mesh-pulse {
+            from { transform: scale(0); opacity: 0.55; }
+            to   { transform: scale(5); opacity: 0; }
         }
         .stripe-line { height: 4px; background: linear-gradient(90deg, var(--color-primary), #6366f1, #a855f7); border-radius: 2px; }
         .glass-effect { background: rgba(255,255,255,0.7); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); }
@@ -128,12 +135,13 @@
 </head>
 <body class="bg-white text-slate-900">
 
-    {# Malla animada de fondo (y del hero). login.html vacía este bloque (PERF-04). #}
+    {# Malla de fondo y pulso que sale del logo (PERF-05). login.html vacía este bloque. #}
     {% block background %}
-    <canvas id="globalCanvas"
-            class="fixed inset-0 w-full h-full pointer-events-none z-0 opacity-40"
-            aria-hidden="true"></canvas>
-    <script src="{% static 'js/clients/andesscale/canvas_global.js' %}" defer></script>
+    <div class="fixed inset-0 overflow-hidden pointer-events-none z-0" aria-hidden="true">
+        <div data-mesh class="mesh absolute inset-0 opacity-40"></div>
+        <div data-mesh-pulse
+             class="mesh-pulse absolute w-[40vmax] h-[40vmax] -ml-[20vmax] -mt-[20vmax] rounded-full top-8 lg:top-10 left-[34px] sm:left-[42px] lg:left-[calc(max(0px,(100vw-80rem)/2)+50px)]"></div>
+    </div>
     {% endblock %}
 
     {% include "components/navbar.html" with variant="stripe" %}

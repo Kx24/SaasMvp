@@ -149,7 +149,12 @@ test.describe('dashboard móvil (375 px)', () => {
     expect(Math.abs(a.y - b.y)).toBeLessThan(1); // 2 columnas
     expect(c.y).toBeGreaterThan(a.y);
 
-    await expect(page.getByRole('heading', { name: 'Acciones rápidas' })).toBeHidden();
+    // DASH-12d: lo más usado, a un toque y sin bajar.
+    for (const name of ['Publicar una foto', 'Agregar un servicio', /^Ver mensajes/]) {
+      const link = page.locator('[data-section="shortcuts"]').getByRole('link', { name });
+      await expect(link).toBeInViewport({ ratio: 1 });
+      expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    }
     await expect(page.getByRole('heading', { name: 'Información del sitio' })).toBeHidden();
     expect(await noHorizontalScroll(page)).toBe(true);
 
@@ -158,10 +163,10 @@ test.describe('dashboard móvil (375 px)', () => {
     expect(results.violations).toEqual([]);
   });
 
-  test('inicio en escritorio conserva acciones rápidas e información', async ({ page }) => {
+  test('inicio en escritorio conserva accesos rápidos e información', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await login(page, DASH, OWNER, '/dashboard/');
-    await expect(page.getByRole('heading', { name: 'Acciones rápidas' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Accesos rápidos' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Información del sitio' })).toBeVisible();
     const stats = page.locator('[data-section="stats"] > div');
     const a = await stats.nth(0).boundingBox();
