@@ -23,6 +23,7 @@ urlpatterns = [
     path('dashboard/', views.dashboard, name='dashboard'),
     path('dashboard/sections/', views.dashboard_sections, name='dashboard_sections'),
     path('dashboard/contacts/', views.dashboard_contacts, name='dashboard_contacts'),
+    path('dashboard/contacts/<int:contact_id>/', views.dashboard_contact, name='dashboard_contact'),
     path('dashboard/branding/', dashboard_branding, name='dashboard_branding'),
     path('dashboard/portada/', views.dashboard_portada, name='dashboard_portada'),
     

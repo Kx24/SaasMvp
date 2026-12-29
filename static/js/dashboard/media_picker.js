@@ -92,14 +92,20 @@ document.addEventListener('alpine:init', () => {
       const item = this.selected;
       if (!item) return;
       this.chosen = { id: item.id, thumbnail_url: item.thumbnail_url, alt: item.alt_text || item.title || '' };
-      this.$refs.input.value = String(item.id);
+      this.setInput(String(item.id));
       if (this.fileInput) this.fileInput.value = '';
       this.close();
     },
 
     discard() {
       this.chosen = null;
-      this.$refs.input.value = '';
+      this.setInput('');
+    },
+
+    // Cambiar .value por código no avisa: save_form.js necesita el evento (DASH-12b).
+    setInput(value) {
+      this.$refs.input.value = value;
+      this.$refs.input.dispatchEvent(new Event('change', { bubbles: true }));
     },
 
     focusFirst() {

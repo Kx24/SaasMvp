@@ -21,7 +21,7 @@ ROLES = [code for code, _ in UserProfile.ROLE_CHOICES]
 # acción -> nombres de URL (cada vista de la acción se prueba con cada rol)
 ACTION_VIEWS = {
     'view_dashboard': ['dashboard', 'dashboard_sections', 'dashboard_gallery'],
-    'view_contacts': ['dashboard_contacts'],
+    'view_contacts': ['dashboard_contacts', 'dashboard_contact'],
     'edit_content': [
         'edit_section_dashboard', 'create_service', 'edit_service_dashboard',
         'toggle_service_active', 'toggle_service_featured', 'reorder_services',
@@ -96,6 +96,7 @@ class DashboardRolesBase(TestCase):
             'gallery_item_edit': {'item_id': self.item.id},
             'gallery_item_delete': {'item_id': self.item.id},
             'gallery_item_toggle': {'item_id': self.item.id},
+            'dashboard_contact': {'contact_id': self.contact.id},
             'mark_contact_read': {'contact_id': self.contact.id},
             'mark_contact_replied': {'contact_id': self.contact.id},
         }.get(url_name, {})
@@ -233,7 +234,7 @@ def reverse_stub(name):
         'edit_section_dashboard', 'edit_service_dashboard', 'delete_service_dashboard',
         'toggle_service_active', 'toggle_service_featured', 'gallery_item_edit',
         'gallery_item_delete', 'gallery_item_toggle', 'mark_contact_read',
-        'mark_contact_replied',
+        'mark_contact_replied', 'dashboard_contact',
     } else []
     return reverse(name, args=args)
 
@@ -242,6 +243,14 @@ class DashboardUiTests(DashboardRolesBase):
     def _html(self, role, url_name):
         self.client.force_login(self.users[role])
         resp = self.client.get(reverse(url_name), HTTP_HOST=self.HOST_A)
+        self.assertEqual(resp.status_code, 200)
+        return resp.content.decode()
+
+    def _service_edit_html(self, role):
+        # DASH-12a: "Eliminar" vive en la edición del servicio, no en la lista.
+        self.client.force_login(self.users[role])
+        resp = self.client.get(
+            reverse('edit_service_dashboard', args=[self.service.id]), HTTP_HOST=self.HOST_A)
         self.assertEqual(resp.status_code, 200)
         return resp.content.decode()
 
@@ -266,6 +275,9 @@ class DashboardUiTests(DashboardRolesBase):
         html = self._html('editor', 'dashboard_sections')
         self.assertIn(reverse('edit_service_dashboard', args=[self.service.id]), html)
         self.assertNotIn(reverse('delete_service_dashboard', args=[self.service.id]), html)
+        self.assertNotIn(
+            reverse('delete_service_dashboard', args=[self.service.id]),
+            self._service_edit_html('editor'))
         self.assertNotIn(reverse('dashboard_branding'), html)
         self.assertIn(reverse('dashboard_contacts'), html)
 
@@ -273,7 +285,9 @@ class DashboardUiTests(DashboardRolesBase):
         html = self._html('owner', 'dashboard_sections')
         self.assertIn(reverse('edit_section_dashboard', args=[self.section.id]), html)
         self.assertIn(reverse('edit_service_dashboard', args=[self.service.id]), html)
-        self.assertIn(reverse('delete_service_dashboard', args=[self.service.id]), html)
+        self.assertIn(
+            reverse('delete_service_dashboard', args=[self.service.id]),
+            self._service_edit_html('owner'))
         self.assertIn(reverse('dashboard_branding'), html)
         self.assertIn(reverse('dashboard_contacts'), html)
         index = self._html('owner', 'dashboard')

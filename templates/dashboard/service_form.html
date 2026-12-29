@@ -63,11 +63,11 @@
                     </label>
                     <input type="text" 
                            name="icon" 
-                           value="{{ service.icon|default:'⚡' }}"
+                           value="{{ service.icon|default:'' }}"
                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                            placeholder="Emoji del servicio">
                     <p class="mt-1 text-sm text-gray-500">
-                        Sugerencias: ⚡ 🔌 💡 🛠️ 🏠 🔧 📊 💼 🎯 ✨
+                        Opcional
                     </p>
                 </div>
 
@@ -129,7 +129,7 @@
                                {% if service and service.is_featured %}checked{% endif %}
                                class="w-4 h-4 text-yellow-500 border-gray-300 rounded focus:ring-yellow-500">
                         <label for="is_featured" class="text-sm text-gray-700">
-                            ⭐ Destacar este servicio (aparece primero)
+                            Destacar este servicio (aparece primero)
                         </label>
                     </div>
                 </div>
@@ -140,9 +140,9 @@
                 <button type="submit" 
                         class="px-6 py-3 bg-primary text-white rounded-lg hover:bg-secondary transition font-semibold">
                     {% if action == 'Crear' %}
-                        ➕ Crear Servicio
+                        Crear Servicio
                     {% else %}
-                        💾 Guardar Cambios
+                        Guardar Cambios
                     {% endif %}
                 </button>
                 <a href="{% url 'dashboard_sections' %}" 
