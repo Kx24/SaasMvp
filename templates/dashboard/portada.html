@@ -44,7 +44,7 @@
 
         <form method="post"
               action="{% url 'dashboard_portada' %}"
-              enctype="multipart/form-data">
+              enctype="multipart/form-data" data-save-form>
             {% csrf_token %}
             <input type="hidden" name="action" value="save_hero_config">
 
@@ -90,7 +90,7 @@
                            name="show_default_hero"
                            id="show_default_hero"
                            {% if settings.show_default_hero %}checked{% endif %}
-                           class="mt-0.5 w-4 h-4 rounded border-slate-300">
+                           class="mt-0.5 w-5 h-5 flex-shrink-0 rounded border-slate-300">
                     <div>
                         <label for="show_default_hero"
                                class="text-sm font-medium text-slate-700 cursor-pointer">
@@ -105,12 +105,7 @@
 
             </div>
 
-            <div class="mt-6 flex justify-end">
-                <button type="submit"
-                        class="btn-primary px-5 py-2 text-sm font-medium rounded-lg">
-                    Guardar configuración
-                </button>
-            </div>
+            {% include 'dashboard/partials/save_bar.html' with in_card=True %}
         </form>
     </div>
 {% endif %}
@@ -247,25 +242,25 @@
                        name="title"
                        placeholder="Título (opcional)"
                        maxlength="200"
-                       class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg
+                       class="w-full px-3 py-2 text-base lg:text-sm border border-slate-200 rounded-lg
                               focus:outline-none focus:border-primary transition-colors">
                 <input type="text"
                        name="caption"
                        placeholder="Descripción breve (opcional)"
-                       class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg
+                       class="w-full px-3 py-2 text-base lg:text-sm border border-slate-200 rounded-lg
                               focus:outline-none focus:border-primary transition-colors">
                 <div class="grid grid-cols-2 gap-3">
                     <input type="text"
                            name="cta_text"
                            placeholder="Texto del botón"
                            maxlength="100"
-                           class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg
+                           class="w-full px-3 py-2 text-base lg:text-sm border border-slate-200 rounded-lg
                                   focus:outline-none focus:border-primary transition-colors">
                     <input type="text"
                            name="cta_url"
                            placeholder="#contacto o /servicios/"
                            maxlength="200"
-                           class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg
+                           class="w-full px-3 py-2 text-base lg:text-sm border border-slate-200 rounded-lg
                                   focus:outline-none focus:border-primary transition-colors">
                 </div>
             </div>

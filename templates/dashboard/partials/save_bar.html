@@ -1,0 +1,35 @@
+{% comment %}
+DASH-12b: barra de guardar fija al pie. Va como ÚLTIMO hijo de <form data-save-form> (uno por
+pantalla); en el celular queda sobre la barra de navegación. Lógica: js/dashboard/save_form.js.
+Recibe: cancel_url (opcional), label (opcional, "Guardar cambios"), in_card (si el form va dentro
+de una tarjeta p-6).
+{% endcomment %}
+{% load static %}
+<div data-save-bar
+     class="sticky bottom-[calc(env(safe-area-inset-bottom)+57px)] z-30 mt-6 -mx-6 flex items-center gap-2 border-t border-slate-200 bg-white px-4 py-2 lg:bottom-0 {% if in_card %}-mb-6 rounded-b-2xl lg:px-6 lg:py-3{% else %}lg:mx-0 lg:rounded-t-xl lg:border-x lg:px-6 lg:py-3{% endif %}">
+    <p class="min-w-0 flex-1 text-sm text-slate-700" role="status">
+        <span data-save-status class="invisible inline-flex items-center gap-2 whitespace-nowrap"><span class="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true"></span>Sin guardar</span>
+    </p>
+    {% if cancel_url %}
+    <a href="{{ cancel_url }}" class="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-700">Cancelar</a>
+    {% endif %}
+    <button type="submit"
+            class="flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-lg bg-primary-a11y px-5 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-wait disabled:brightness-75 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30">
+        <span data-save-label>{{ label|default:"Guardar cambios" }}</span>
+    </button>
+</div>
+
+<dialog id="leave-dialog" aria-labelledby="leave-dialog-title"
+        class="mx-0 mb-0 mt-auto w-full max-w-none rounded-t-2xl bg-white p-0 text-left shadow-2xl backdrop:bg-slate-900/60 lg:m-auto lg:max-w-sm lg:rounded-2xl">
+    <div class="p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
+        <h2 id="leave-dialog-title" class="text-base font-semibold text-slate-900">¿Salir sin guardar?</h2>
+        <p class="mt-1 text-sm text-slate-600">Vas a perder los cambios de esta pantalla.</p>
+        <div class="mt-4 flex gap-3">
+            <button type="button" data-leave-go
+                    class="min-h-[44px] flex-1 rounded-lg px-3 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600">Salir sin guardar</button>
+            <button type="button" data-leave-stay autofocus
+                    class="min-h-[44px] flex-1 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-700">Seguir editando</button>
+        </div>
+    </div>
+</dialog>
+<script defer src="{% static 'js/dashboard/save_form.js' %}"></script>
