@@ -6,7 +6,7 @@ para que `urls.py` y los imports existentes sigan funcionando.
 from apps.core.rate_limit import get_client_ip
 
 from .branding import dashboard, dashboard_branding, dashboard_portada
-from .contacts import dashboard_contacts, mark_contact_read, mark_contact_replied
+from .contacts import dashboard_contact, dashboard_contacts, mark_contact_read, mark_contact_replied
 from .gallery import (
     dashboard_gallery,
     gallery_item_add,
@@ -39,7 +39,7 @@ from .services import (
 __all__ = [
     'contact_submit', 'data_subject_request',
     'create_service', 'create_service_dashboard', 'dashboard', 'dashboard_branding',
-    'dashboard_contacts', 'dashboard_gallery', 'dashboard_portada', 'dashboard_sections',
+    'dashboard_contact', 'dashboard_contacts', 'dashboard_gallery', 'dashboard_portada', 'dashboard_sections',
     'delete_service_dashboard', 'edit_section_dashboard', 'edit_service_dashboard', 'gallery_item_add',
     'gallery_item_delete', 'gallery_item_edit', 'gallery_item_toggle', 'get_client_ip',
     'home', 'mark_contact_read', 'mark_contact_replied', 'privacy_policy', 'reorder_services',

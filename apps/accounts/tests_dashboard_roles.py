@@ -21,7 +21,7 @@ ROLES = [code for code, _ in UserProfile.ROLE_CHOICES]
 # acción -> nombres de URL (cada vista de la acción se prueba con cada rol)
 ACTION_VIEWS = {
     'view_dashboard': ['dashboard', 'dashboard_sections', 'dashboard_gallery'],
-    'view_contacts': ['dashboard_contacts'],
+    'view_contacts': ['dashboard_contacts', 'dashboard_contact'],
     'edit_content': [
         'edit_section_dashboard', 'create_service', 'edit_service_dashboard',
         'toggle_service_active', 'toggle_service_featured', 'reorder_services',
@@ -96,6 +96,7 @@ class DashboardRolesBase(TestCase):
             'gallery_item_edit': {'item_id': self.item.id},
             'gallery_item_delete': {'item_id': self.item.id},
             'gallery_item_toggle': {'item_id': self.item.id},
+            'dashboard_contact': {'contact_id': self.contact.id},
             'mark_contact_read': {'contact_id': self.contact.id},
             'mark_contact_replied': {'contact_id': self.contact.id},
         }.get(url_name, {})
@@ -233,7 +234,7 @@ def reverse_stub(name):
         'edit_section_dashboard', 'edit_service_dashboard', 'delete_service_dashboard',
         'toggle_service_active', 'toggle_service_featured', 'gallery_item_edit',
         'gallery_item_delete', 'gallery_item_toggle', 'mark_contact_read',
-        'mark_contact_replied',
+        'mark_contact_replied', 'dashboard_contact',
     } else []
     return reverse(name, args=args)
 

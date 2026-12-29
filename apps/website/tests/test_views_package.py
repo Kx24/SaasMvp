@@ -8,7 +8,7 @@ from apps.website import auth_urls, urls
 
 URL_NAMES = [
     'contact_submit',
-    'create_service', 'dashboard', 'dashboard_branding', 'dashboard_contacts',
+    'create_service', 'dashboard', 'dashboard_branding', 'dashboard_contact', 'dashboard_contacts',
     'dashboard_gallery', 'dashboard_media', 'dashboard_portada', 'dashboard_sections', 'data_subject_request', 'delete_service_dashboard', 'edit_section_dashboard', 'edit_service_dashboard', 'gallery_item_add', 'gallery_item_delete', 'gallery_item_edit',
     'gallery_item_toggle', 'home', 'mark_contact_read', 'mark_contact_replied',
     'media_delete', 'media_embed_add', 'media_pool', 'media_upload_confirm', 'media_upload_signature',

@@ -173,7 +173,7 @@
             {% if recent_contacts %}
             <div class="space-y-3">
                 {% for contact in recent_contacts %}
-                <div class="flex items-start gap-4 p-3 rounded-lg hover:bg-slate-50 transition-colors">
+                <a href="{% url 'dashboard_contact' contact.id %}" class="flex items-start gap-4 p-3 rounded-lg hover:bg-slate-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     <div class="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center flex-shrink-0">
                         <span class="text-sm font-medium text-slate-600">{{ contact.name|slice:":1"|upper }}</span>
                     </div>
@@ -185,7 +185,7 @@
                         <p class="text-sm text-slate-500 truncate">{{ contact.email }}</p>
                         <p class="text-sm text-slate-600 mt-1 line-clamp-1">{{ contact.message|truncatechars:80 }}</p>
                     </div>
-                </div>
+                </a>
                 {% endfor %}
             </div>
             {% else %}

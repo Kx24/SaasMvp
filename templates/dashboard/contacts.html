@@ -1,114 +1,49 @@
 {% extends 'dashboard/base.html' %}
 
-{% block title %}Contactos{% endblock %}
+{% block title %}Mensajes{% endblock %}
 {% block page_title %}Mensajes{% endblock %}
-{% block page_subtitle %}Gestiona los mensajes recibidos{% endblock %}
+{% block page_subtitle %}Lo que te escriben desde tu sitio{% endblock %}
 
 {% block content %}
-<div class="space-y-6">
-    <!-- Filters -->
-    <div class="bg-white rounded-xl shadow-lg p-4">
-        <div class="flex flex-wrap gap-2">
-            <a href="{% url 'dashboard_contacts' %}"
-               class="px-4 py-2 rounded-lg transition {% if not status_filter %}bg-primary text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">
-                Todos
-            </a>
-            <a href="?status=new" 
-               class="px-4 py-2 rounded-lg transition {% if status_filter == 'new' %}bg-primary text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">
-                Nuevos
-            </a>
-            <a href="?status=read" 
-               class="px-4 py-2 rounded-lg transition {% if status_filter == 'read' %}bg-primary text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">
-                Leídos
-            </a>
-            <a href="?status=replied" 
-               class="px-4 py-2 rounded-lg transition {% if status_filter == 'replied' %}bg-primary text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">
-                Respondidos
-            </a>
-        </div>
-    </div>
-    
-    <!-- Contacts List -->
-    <div class="space-y-4">
+{# DASH-12c: bandeja. Cada fila abre el mensaje (contact_detail.html), que lo marca como leído. #}
+<div class="max-w-3xl">
+    <nav data-inbox-filters aria-label="Filtrar mensajes" class="-mx-6 mb-3 flex gap-1 overflow-x-auto px-4 lg:mx-0 lg:px-0">
+        {% for value, label in filters %}
+        <a href="{% url 'dashboard_contacts' %}{% if value %}?status={{ value }}{% endif %}"
+           {% if value == status_filter %}aria-current="page"{% endif %}
+           class="flex min-h-[44px] flex-shrink-0 items-center rounded-full px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-200 aria-[current=page]:bg-primary-a11y aria-[current=page]:text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30">{{ label }}</a>
+        {% endfor %}
+    </nav>
+
+    {% if contacts %}
+    {% now "Y-m-d" as today %}
+    {% now "Y" as this_year %}
+    <div data-inbox class="-mx-6 divide-y divide-slate-100 border-y border-slate-200 bg-white lg:mx-0 lg:overflow-hidden lg:rounded-xl lg:border-x">
         {% for contact in contacts %}
-        <div class="bg-white rounded-xl shadow-lg p-6 hover:shadow-xl transition">
-            <div class="flex items-start justify-between mb-4">
-                <div class="flex-1 min-w-0">
-                    <div class="flex flex-wrap items-center gap-3 mb-2">
-                        <h3 class="min-w-0 max-w-full truncate text-xl font-bold text-gray-900">
-                            {{ contact.name }}
-                        </h3>
-                        {% if contact.status == 'new' %}
-                        <span class="px-3 py-1 bg-red-100 text-red-800 text-xs font-bold rounded-full">
-                            🆕 Nuevo
-                        </span>
-                        {% elif contact.status == 'read' %}
-                        <span class="px-3 py-1 bg-blue-100 text-blue-800 text-xs font-bold rounded-full">
-                            👁️ Leído
-                        </span>
-                        {% elif contact.status == 'replied' %}
-                        <span class="px-3 py-1 bg-green-100 text-green-800 text-xs font-bold rounded-full">
-                            ✅ Respondido
-                        </span>
-                        {% endif %}
-                    </div>
-                    
-                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-600 mb-3">
-                        <span class="min-w-0 max-w-full break-all">📧 {{ contact.email }}</span>
-                        {% if contact.phone %}
-                        <span>📞 {{ contact.phone }}</span>
-                        {% endif %}
-                        <span>🕐 {{ contact.created_at|date:"d/m/Y H:i" }}</span>
-                    </div>
-                </div>
-            </div>
-            
-            {% if contact.subject %}
-            <p class="font-semibold text-gray-900 mb-2">
-                Asunto: {{ contact.subject }}
-            </p>
-            {% endif %}
-            
-            <p class="text-gray-700 mb-4 whitespace-pre-line">
-                {{ contact.message }}
-            </p>
-            
-            <div class="flex flex-wrap gap-2 pt-4 border-t border-gray-200">
-                {% if contact.status == 'new' %}
-                <form method="post" action="{% url 'mark_contact_read' contact.id %}">
-                    {% csrf_token %}
-                    <button type="submit" 
-                            class="px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition text-sm">
-                        👁️ Marcar como Leído
-                    </button>
-                </form>
-                {% endif %}
-                
-                {% if contact.status != 'replied' %}
-                <form method="post" action="{% url 'mark_contact_replied' contact.id %}">
-                    {% csrf_token %}
-                    <button type="submit" 
-                            class="px-4 py-2 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 transition text-sm">
-                        ✅ Marcar como Respondido
-                    </button>
-                </form>
-                {% endif %}
-                
-                <a href="mailto:{{ contact.email }}" 
-                   class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-secondary transition text-sm">
-                    📧 Responder Email
-                </a>
-            </div>
-        </div>
-        {% empty %}
-        <div class="bg-white rounded-xl shadow-lg p-12 text-center">
-            <svg class="w-16 h-16 mx-auto text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
-            </svg>
-            <h3 class="text-xl font-bold text-gray-900 mb-2">No hay mensajes</h3>
-            <p class="text-gray-600">Aún no has recibido ningún mensaje de contacto</p>
-        </div>
+        {% with unread=contact.is_unread %}
+        <a href="{% url 'dashboard_contact' contact.id %}{% if status_filter %}?status={{ status_filter }}{% endif %}"
+           class="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-slate-50 active:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary lg:px-5">
+            <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-sm font-semibold {% if unread %}bg-primary-a11y text-white{% else %}bg-slate-200 text-slate-700{% endif %}" aria-hidden="true">{{ contact.name|slice:":1"|upper }}</span>
+            <span class="min-w-0 flex-1">
+                <span class="flex items-baseline justify-between gap-3">
+                    <span class="min-w-0 truncate text-base {% if unread %}font-semibold text-slate-900{% else %}text-slate-700{% endif %}">{% if unread %}<span class="sr-only">Sin leer: </span>{% endif %}{{ contact.name }}</span>
+                    <time datetime="{{ contact.created_at|date:'c' }}" class="flex-shrink-0 text-xs {% if unread %}font-semibold text-slate-900{% else %}text-slate-600{% endif %}">{% if contact.created_at|date:"Y-m-d" == today %}{{ contact.created_at|date:"H:i" }}{% elif contact.created_at|date:"Y" == this_year %}{{ contact.created_at|date:"j M" }}{% else %}{{ contact.created_at|date:"d/m/y" }}{% endif %}</time>
+                </span>
+                {% if contact.subject %}<span class="block truncate text-sm {% if unread %}font-semibold text-slate-900{% else %}text-slate-700{% endif %}">{{ contact.subject }}</span>{% endif %}
+                <span class="flex items-center gap-2">
+                    <span class="min-w-0 flex-1 truncate text-sm text-slate-600">{{ contact.message|truncatechars:140 }}</span>
+                    {% if contact.status == 'replied' %}<span class="flex-shrink-0 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">Respondido</span>{% endif %}
+                </span>
+            </span>
+        </a>
+        {% endwith %}
         {% endfor %}
     </div>
+    {% else %}
+    <div class="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
+        <p class="text-sm font-medium text-slate-700">{% if status_filter %}No hay mensajes en esta vista{% else %}Aún no tienes mensajes{% endif %}</p>
+        <p class="mt-1 text-sm text-slate-600">{% if status_filter %}Prueba con otro filtro.{% else %}Cuando alguien te escriba desde tu sitio, aparecerá aquí.{% endif %}</p>
+    </div>
+    {% endif %}
 </div>
 {% endblock %}

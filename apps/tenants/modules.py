@@ -140,13 +140,14 @@ MODULES = (
         limit_field=None,
         url_names=(
             'dashboard_contacts',
+            'dashboard_contact',
             'mark_contact_read',
             'mark_contact_replied',
         ),
         menu=(
             MenuEntry(
                 'Mensajes', 'dashboard_contacts', 'mail', 'view_contacts', 60, 'mensajes',
-                active_for=('mark_contact_read', 'mark_contact_replied'),
+                active_for=('dashboard_contact', 'mark_contact_read', 'mark_contact_replied'),
             ),
         ),
         menu_visible_when_disabled=True,

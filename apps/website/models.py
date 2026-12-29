@@ -444,6 +444,10 @@ class ContactSubmission(models.Model):
     def __str__(self):
         return f"{self.name} - {self.created_at.strftime('%d/%m/%Y')}"
  
+    @property
+    def is_unread(self):
+        return self.status == 'new'
+
     def mark_as_read(self):
         self.status = 'read'
         self.save(update_fields=['status', 'updated_at'])

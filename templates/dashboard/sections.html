@@ -56,7 +56,7 @@
     <div class="overflow-hidden bg-white rounded-xl border border-slate-200 divide-y divide-slate-100">
         {% for service in services %}
         {% url 'edit_service_dashboard' service.id as edit_url %}
-        {% include 'dashboard/partials/content_row.html' with item=service title=service.name detail=service.description note=service.price_text icon=service.icon|default:"⚙️" featured=service.is_featured hidden_label='Oculto' %}
+        {% include 'dashboard/partials/content_row.html' with item=service title=service.name detail=service.description note=service.price_text section_type='service' featured=service.is_featured hidden_label='Oculto' %}
         {% endfor %}
     </div>
     {% else %}
