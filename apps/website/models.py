@@ -54,6 +54,14 @@ def _pool_or_field(media, field):
     return field or None
 
 
+def _thumbnail_url(source):
+    """Miniatura cuadrada de las listas del dashboard (56 px en pantallas de alta densidad)."""
+    if not source:
+        return None
+    from apps.core.cloudinary_utils import get_cloudinary_url
+    return get_cloudinary_url(source, 'thumbnail', width=168, height=168)
+
+
 class Section(models.Model):
     """
     Secciones de contenido editables del sitio.
@@ -185,6 +193,12 @@ class Section(models.Model):
     def get_about_image_url(self):
         """Atajo para templates (no pueden pasar argumentos): preset 'about'."""
         return self.get_image_url('about')
+
+    def get_thumbnail_url(self):
+        """Miniatura para el dashboard: imagen de la sección o, si no tiene, su fondo. None sin foto."""
+        return _thumbnail_url(
+            _pool_or_field(self.image_media, self.image)
+            or _pool_or_field(self.background_media, self.background_image))
 
     def get_background_image_url(self, preset='hero'):
         source = _pool_or_field(self.background_media, self.background_image)
@@ -325,6 +339,10 @@ class Service(models.Model):
         from apps.core.cloudinary_utils import get_cloudinary_url
         return get_cloudinary_url(source, preset)
 
+    def get_thumbnail_url(self):
+        """Miniatura para el dashboard, o None si no tiene foto."""
+        return _thumbnail_url(_pool_or_field(self.image_media, self.image))
+
 
 # =============================================================================
 # INSTRUCCIONES DE INTEGRACIÓN:
@@ -426,6 +444,10 @@ class ContactSubmission(models.Model):
     def __str__(self):
         return f"{self.name} - {self.created_at.strftime('%d/%m/%Y')}"
  
+    @property
+    def is_unread(self):
+        return self.status == 'new'
+
     def mark_as_read(self):
         self.status = 'read'
         self.save(update_fields=['status', 'updated_at'])

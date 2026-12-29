@@ -312,16 +312,16 @@ class GalleryItemForm(forms.ModelForm):
         widgets = {
             'title': forms.TextInput(attrs={
                 'placeholder': 'Título de la imagen (opcional)',
-                'class': 'w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none',
+                'class': 'w-full px-3 py-2 border border-slate-200 rounded-lg text-base lg:text-sm focus:outline-none',
             }),
             'caption': forms.Textarea(attrs={
                 'placeholder': 'Descripción breve (opcional)',
                 'rows': 2,
-                'class': 'w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none resize-none',
+                'class': 'w-full px-3 py-2 border border-slate-200 rounded-lg text-base lg:text-sm focus:outline-none resize-none',
             }),
             'order': forms.NumberInput(attrs={
                 'min': 0,
-                'class': 'w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none',
+                'class': 'w-full px-3 py-2 border border-slate-200 rounded-lg text-base lg:text-sm focus:outline-none',
             }),
             'is_active': forms.CheckboxInput(attrs={
                 'class': 'w-4 h-4 rounded',

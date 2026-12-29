@@ -90,7 +90,7 @@ la lógica vive en static/js/dashboard/media_upload.js y la configuración llega
                        placeholder="https://www.youtube.com/watch?v=…"
                        :aria-invalid="video.error ? 'true' : 'false'"
                        :aria-describedby="video.error ? 'media-video-error' : null"
-                       class="w-full h-11 px-3 rounded-lg border border-slate-300 text-sm text-slate-900">
+                       class="w-full h-11 px-3 rounded-lg border border-slate-300 text-base lg:text-sm text-slate-900">
                 <p id="media-video-error" x-show="video.error" x-text="video.error" class="mt-1 text-sm text-red-700"></p>
                 <p x-show="video.notice" x-text="video.notice" role="status" class="mt-1 text-sm text-green-800"></p>
             </div>

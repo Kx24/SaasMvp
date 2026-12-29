@@ -199,6 +199,14 @@ class Command(BaseCommand):
             client=client, section_type='about',
             defaults={'title': 'Quiénes somos', 'order': 20, 'is_active': True},
         )
+        # DASH-12c: dos mensajes sin leer (el E2E de la bandeja los abre y los marca).
+        ContactSubmission.objects.filter(client=client).delete()
+        ContactSubmission.objects.create(
+            client=client, name='Marta Celular', email='marta@e2e.test', phone='9 1234 5678',
+            subject='Presupuesto', message='Primera línea del mensaje\nSegunda línea del mensaje')
+        ContactSubmission.objects.create(
+            client=client, name='Pedro Sin Teléfono', email='pedro@e2e.test',
+            message='Hola, quiero más información sobre los servicios que ofrecen en regiones.')
         inactive = 'tenants/picker-e2e/media/e2e-inactiva'
         # Estado determinista aunque la DB E2E venga de una corrida anterior: el pool queda
         # exactamente con estas fotos y las secciones sin imagen elegida (el último test guarda una).
