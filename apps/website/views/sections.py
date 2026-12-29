@@ -26,11 +26,12 @@ def dashboard_sections(request):
     """
     sections = Section.objects.filter(
         client=request.client
-    ).exclude(section_type='service').order_by('order')
+    ).exclude(section_type='service').select_related(
+        'image_media', 'background_media').order_by('order')
     
     services = Service.objects.filter(
         client=request.client
-    ).order_by('order')
+    ).select_related('image_media').order_by('order')
     
     services_limit = limit_for(request.client, 'services')
     context = {

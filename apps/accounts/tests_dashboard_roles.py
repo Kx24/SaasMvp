@@ -245,6 +245,14 @@ class DashboardUiTests(DashboardRolesBase):
         self.assertEqual(resp.status_code, 200)
         return resp.content.decode()
 
+    def _service_edit_html(self, role):
+        # DASH-12a: "Eliminar" vive en la edición del servicio, no en la lista.
+        self.client.force_login(self.users[role])
+        resp = self.client.get(
+            reverse('edit_service_dashboard', args=[self.service.id]), HTTP_HOST=self.HOST_A)
+        self.assertEqual(resp.status_code, 200)
+        return resp.content.decode()
+
     def test_viewer_does_not_see_edit_delete_branding_or_contacts(self):
         html = self._html('viewer', 'dashboard_sections')
         self.assertNotIn(reverse('edit_section_dashboard', args=[self.section.id]), html)
@@ -266,6 +274,9 @@ class DashboardUiTests(DashboardRolesBase):
         html = self._html('editor', 'dashboard_sections')
         self.assertIn(reverse('edit_service_dashboard', args=[self.service.id]), html)
         self.assertNotIn(reverse('delete_service_dashboard', args=[self.service.id]), html)
+        self.assertNotIn(
+            reverse('delete_service_dashboard', args=[self.service.id]),
+            self._service_edit_html('editor'))
         self.assertNotIn(reverse('dashboard_branding'), html)
         self.assertIn(reverse('dashboard_contacts'), html)
 
@@ -273,7 +284,9 @@ class DashboardUiTests(DashboardRolesBase):
         html = self._html('owner', 'dashboard_sections')
         self.assertIn(reverse('edit_section_dashboard', args=[self.section.id]), html)
         self.assertIn(reverse('edit_service_dashboard', args=[self.service.id]), html)
-        self.assertIn(reverse('delete_service_dashboard', args=[self.service.id]), html)
+        self.assertIn(
+            reverse('delete_service_dashboard', args=[self.service.id]),
+            self._service_edit_html('owner'))
         self.assertIn(reverse('dashboard_branding'), html)
         self.assertIn(reverse('dashboard_contacts'), html)
         index = self._html('owner', 'dashboard')
