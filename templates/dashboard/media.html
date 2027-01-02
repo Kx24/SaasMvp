@@ -43,11 +43,13 @@
 {% endif %}
 
 {# La grilla siempre existe: el uploader inserta aquí los medios nuevos. #}
-<ul id="media-grid" class="grid grid-cols-3 gap-0.5 sm:gap-1 lg:grid-cols-4 xl:grid-cols-5 lg:gap-4">
+<ul id="media-grid"{% if dash_perms.delete_content %} hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'{% endif %}
+    class="grid grid-cols-3 gap-0.5 sm:gap-1 lg:grid-cols-4 xl:grid-cols-5 lg:gap-4">
     {% for asset in media_assets %}
     {% include 'dashboard/partials/media_tile.html' with asset=asset %}
     {% endfor %}
 </ul>
+{% if dash_perms.delete_content %}{% include 'dashboard/partials/htmx.html' %}{% endif %}
 {% if not media_assets %}
 <div id="media-empty" class="bg-white rounded-xl border border-slate-200 p-6 lg:p-16 text-center">
     <div class="hidden lg:flex w-16 h-16 rounded-full bg-slate-100 items-center justify-center mx-auto mb-4 text-slate-400">

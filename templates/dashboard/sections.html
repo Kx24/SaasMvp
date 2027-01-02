@@ -53,12 +53,8 @@
     </div>
 
     {% if services %}
-    <div class="overflow-hidden bg-white rounded-xl border border-slate-200 divide-y divide-slate-100">
-        {% for service in services %}
-        {% url 'edit_service_dashboard' service.id as edit_url %}
-        {% include 'dashboard/partials/content_row.html' with item=service title=service.name detail=service.description note=service.price_text section_type='service' featured=service.is_featured hidden_label='Oculto' %}
-        {% endfor %}
-    </div>
+    {% include 'dashboard/partials/service_list.html' %}
+    {% if dash_perms.edit_content %}{% include 'dashboard/partials/htmx.html' %}{% endif %}
     {% else %}
     <div class="bg-white rounded-xl border border-dashed border-slate-300 p-10 text-center">
         <div class="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3">

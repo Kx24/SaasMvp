@@ -55,6 +55,16 @@ PICKER_TENANT = {
 }
 PICKER_OWNER = {'username': 'owner-picker-e2e', 'password': DASHBOARD_OWNER['password']}
 PICKER_VIEWER = {'username': 'viewer-picker-e2e', 'password': DASHBOARD_VIEWER['password']}
+# DASH-03a: tenant propio para ocultar, destacar y mover servicios sin afectar otras suites.
+SERVICES_TENANT = {
+    'slug': 'servicios-e2e',
+    'name': 'Servicios E2E',
+    'domain': 'servicios-e2e.localhost',
+    'template': 'themes/default',
+    'primary_color': '#0b5fa5',
+}
+SERVICES_OWNER = {'username': 'owner-servicios-e2e', 'password': DASHBOARD_OWNER['password']}
+SERVICES_IMAGE = 'tenants/servicios-e2e/media/e2e-en-uso'
 PICKER_IMAGES = tuple(f'tenants/picker-e2e/media/e2e-pick-{n}' for n in (1, 2, 3))
 
 # domain usa *.localhost: todo resolver de SO/browser moderno lo manda a
@@ -105,7 +115,8 @@ class Command(BaseCommand):
                 'seed_e2e_tenants solo corre con DEBUG=True (crea un usuario con '
                 'contraseña de desarrollo): usa --settings=config.settings.e2e.')
 
-        for spec in [*TENANTS, DASHBOARD_TENANT, MEDIA_EMPTY_TENANT, PICKER_TENANT]:
+        for spec in [*TENANTS, DASHBOARD_TENANT, MEDIA_EMPTY_TENANT, PICKER_TENANT,
+                     SERVICES_TENANT]:
             client, _ = Client.objects.update_or_create(
                 slug=spec['slug'],
                 defaults={
@@ -172,6 +183,8 @@ class Command(BaseCommand):
                 self._seed_user(client, MEDIA_EMPTY_OWNER, 'owner')
             elif spec is PICKER_TENANT:
                 self._seed_picker(client)
+            elif spec is SERVICES_TENANT:
+                self._seed_services(client)
 
             self.stdout.write(self.style.SUCCESS(f"OK: {spec['slug']} -> {spec['domain']}"))
 
@@ -220,6 +233,21 @@ class Command(BaseCommand):
         MediaAsset.objects.get_or_create(
             client=client, kind=MediaAsset.KIND_IMAGE, image=inactive,
             defaults={'format': 'jpg', 'is_active': False})
+
+    def _seed_services(self, client):
+        self._seed_user(client, SERVICES_OWNER, 'owner')
+        names = ('Servicio E2E', 'Instalación de tableros eléctricos domiciliarios', 'Urgencias')
+        for position, name in enumerate(names, start=1):
+            Service.objects.update_or_create(
+                client=client, name=name,
+                defaults={'description': 'Servicio de prueba.', 'is_active': True,
+                          'is_featured': False, 'order': position * 10})
+        # DASH-11: una foto usada en dos lugares (el E2E la quita de ambos).
+        photo, _ = MediaAsset.objects.get_or_create(
+            client=client, kind=MediaAsset.KIND_IMAGE, image=SERVICES_IMAGE,
+            defaults={'format': 'jpg'})
+        Service.objects.filter(client=client, name='Urgencias').update(image_media=photo)
+        Section.objects.filter(client=client, section_type='contact').update(image_media=photo)
 
     def _seed_user(self, client, creds, role):
         user, _ = User.objects.get_or_create(username=creds['username'])

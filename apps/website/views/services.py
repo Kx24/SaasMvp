@@ -2,8 +2,10 @@ import json
 import logging
 
 from django.contrib import messages
-from django.http import JsonResponse
+from django.db import transaction
+from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import redirect
+from django.views.decorators.http import require_POST
 
 from apps.accounts.decorators import tenant_permission_required
 from apps.core.cloudinary_utils import release_cloudinary_file
@@ -13,7 +15,7 @@ from apps.tenants.modules import ModuleLimitReached, check_limit, is_enabled, li
 
 from ..forms import ServiceForm
 from ..models import GalleryItem, Service
-from ._shared import _image_upload_ok, picked_pool_image
+from ._shared import _image_upload_ok, dashboard_services, picked_pool_image
 
 logger = logging.getLogger(__name__)
 
@@ -161,12 +163,34 @@ def delete_service_dashboard(request, service_id):
     return render_tenant_template(request, 'dashboard/service_confirm_delete.html', context)
 
 
+def _is_htmx(request):
+    return request.headers.get('HX-Request') == 'true'
+
+
+def _service_list(request, notice):
+    """La lista actualizada, para reemplazarla en la pantalla (DASH-03a).
+
+    ``notice`` lo anuncia el lector de pantalla (js/dashboard/htmx_notice.js).
+    """
+    response = render_tenant_template(request, 'dashboard/partials/service_list.html', {
+        'client': request.client,
+        'services': dashboard_services(request.client),
+    })
+    response['HX-Trigger'] = json.dumps({'dash:done': notice})
+    return response
+
+
 @tenant_permission_required('edit_content')
+@require_POST
 def toggle_service(request, service_id):
     """Activar / desactivar un servicio"""
     service = tenant_object_or_404(request, Service, id=service_id)
     service.is_active = not service.is_active
     service.save(update_fields=['is_active'])
+
+    if _is_htmx(request):
+        return _service_list(
+            request, f'{service.name}: {"visible" if service.is_active else "oculto"}')
 
     return JsonResponse({
         'success': True,
@@ -176,11 +200,16 @@ def toggle_service(request, service_id):
 
 
 @tenant_permission_required('edit_content')
+@require_POST
 def toggle_service_featured(request, service_id):
     """Destacar / quitar destacado de un servicio"""
     service = tenant_object_or_404(request, Service, id=service_id)
     service.is_featured = not service.is_featured
     service.save(update_fields=['is_featured'])
+
+    if _is_htmx(request):
+        return _service_list(
+            request, f'{service.name}: {"destacado" if service.is_featured else "sin destacar"}')
 
     return JsonResponse({
         'success': True,
@@ -189,9 +218,37 @@ def toggle_service_featured(request, service_id):
     })
 
 
+def _move_service(request):
+    """Sube o baja un servicio un lugar (``move`` = id, ``direction`` = up/down)."""
+    step = {'up': -1, 'down': 1}.get(request.POST.get('direction'))
+    raw_id = request.POST.get('move', '')
+    if step is None or not raw_id.isdecimal():
+        return HttpResponseBadRequest('Movimiento no válido.')
+
+    with transaction.atomic():
+        # Sin select_related: Postgres no permite FOR UPDATE sobre un LEFT JOIN.
+        services = list(dashboard_services(request.client).select_related(None).select_for_update())
+        index = next((i for i, s in enumerate(services) if s.pk == int(raw_id)), None)
+        if index is None:
+            raise Http404('Servicio no encontrado.')
+        target = index + step
+        if 0 <= target < len(services):
+            services[index], services[target] = services[target], services[index]
+            # Se renumera todo: puede haber servicios con el mismo orden.
+            for position, service in enumerate(services, start=1):
+                service.order = position * 10
+            Service.objects.bulk_update(services, ['order'])
+            index = target
+
+    return _service_list(request, f'{services[index].name}: lugar {index + 1} de {len(services)}')
+
+
 @tenant_permission_required('edit_content')
 def reorder_services(request):
-    """Reordenar servicios (drag & drop)"""
+    """Reordenar servicios: un lugar arriba o abajo (htmx) o el orden completo (JSON)"""
+    if request.method == 'POST' and _is_htmx(request):
+        return _move_service(request)
+
     if request.method == 'POST':
         data = json.loads(request.body)
         order_data = data.get('order', [])

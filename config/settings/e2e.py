@@ -11,6 +11,9 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db_e2e.sqlite3',  # noqa: F405
+        # Los tests escriben en paralelo: una transacción que lee y luego escribe falla al
+        # instante con "database is locked" si no toma el lock de escritura desde el inicio.
+        'OPTIONS': {'transaction_mode': 'IMMEDIATE', 'timeout': 20},
     }
 }
 

@@ -45,8 +45,9 @@ document.addEventListener('alpine:init', () => {
       this.open = true;
       document.body.classList.add('overflow-hidden');
       this.selectedId = this.chosen ? this.chosen.id : null;
-      if (!this.loaded) await this.load(1);
+      // El foco entra antes de cargar: si no, Escape y Tab no responden mientras tanto.
       this.focusFirst();
+      if (!this.loaded) await this.load(1);
     },
 
     close() {

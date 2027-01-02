@@ -20,6 +20,14 @@ def _image_upload_ok(request, uploaded_file) -> bool:
     return ok
 
 
+def dashboard_services(client):
+    """Servicios del cliente en el orden de la lista del dashboard (visibles y ocultos)."""
+    from ..models import Service
+
+    return Service.objects.filter(client=client).select_related(
+        'image_media').order_by('order', 'name', 'pk')
+
+
 def picked_pool_image(request, field):
     """Imagen del pool elegida en el selector de medios (BOLT-91), o None.
 

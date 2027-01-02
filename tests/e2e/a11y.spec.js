@@ -96,12 +96,12 @@ for (const screen of PICKER_SCREENS) {
       await page.locator(screen.link).first().click();
       await page.waitForURL(/\/edit\/$/);
     }
-    await expect(page.getByRole('button', { name: 'Elegir de Medios' }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Elegir de tus fotos' }).first()).toBeVisible();
     let summary = await pickerAxe(page);
     expect(summary, JSON.stringify(summary, null, 2)).toEqual([]);
 
     // Con el modal abierto y la grilla cargada.
-    await page.getByRole('button', { name: 'Elegir de Medios' }).first().click();
+    await page.getByRole('button', { name: 'Elegir de tus fotos' }).first().click();
     await expect(
       page.getByRole('dialog').locator('[data-picker-grid] button[aria-pressed]')).toHaveCount(3);
     summary = await pickerAxe(page);

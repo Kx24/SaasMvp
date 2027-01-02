@@ -22,6 +22,7 @@ from .media import (
     media_upload_confirm,
     media_upload_signature,
     media_upload_signature_batch,
+    media_usage_clear,
 )
 from .public import contact_submit, data_subject_request, home, privacy_policy
 from .sections import dashboard_sections, edit_section_dashboard
@@ -44,6 +45,6 @@ __all__ = [
     'gallery_item_delete', 'gallery_item_edit', 'gallery_item_toggle', 'get_client_ip',
     'home', 'mark_contact_read', 'mark_contact_replied', 'privacy_policy', 'reorder_services',
     'toggle_service', 'toggle_service_active', 'toggle_service_featured',
-    'dashboard_media', 'media_delete', 'media_embed_add', 'media_pool', 'media_upload_confirm', 'media_upload_signature',
+    'dashboard_media', 'media_delete', 'media_usage_clear', 'media_embed_add', 'media_pool', 'media_upload_confirm', 'media_upload_signature',
     'media_upload_signature_batch',
 ]

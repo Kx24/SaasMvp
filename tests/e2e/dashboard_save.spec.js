@@ -98,7 +98,7 @@ test('sin cambios, o si se deshacen, se sale sin aviso', async ({ page }) => {
 
 test('elegir una foto de Medios cuenta como cambio', async ({ page }) => {
   await openService(page);
-  await page.getByRole('button', { name: 'Elegir de Medios' }).first().tap();
+  await page.getByRole('button', { name: 'Elegir de tus fotos' }).first().tap();
   await page.locator('[data-picker-grid] button[aria-pressed]').first().tap();
   await page.getByRole('button', { name: 'Usar esta imagen' }).tap();
   await expect(unsaved(page)).toBeVisible();
