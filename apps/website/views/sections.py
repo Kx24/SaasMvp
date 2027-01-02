@@ -8,10 +8,11 @@ from apps.core.cloudinary_utils import release_cloudinary_file
 from apps.core.template_resolver import render_tenant_template
 from apps.core.tenant_objects import tenant_object_or_404
 from apps.tenants.modules import limit_for
+from apps.tenants.themes import hero_features
 
 from ..forms import SectionForm
-from ..models import Section, Service
-from ._shared import _image_upload_ok, picked_pool_image
+from ..models import Section
+from ._shared import _image_upload_ok, dashboard_services, picked_pool_image
 
 logger = logging.getLogger(__name__)
 
@@ -29,10 +30,8 @@ def dashboard_sections(request):
     ).exclude(section_type='service').select_related(
         'image_media', 'background_media').order_by('order')
     
-    services = Service.objects.filter(
-        client=request.client
-    ).select_related('image_media').order_by('order')
-    
+    services = dashboard_services(request.client)
+
     services_limit = limit_for(request.client, 'services')
     context = {
         'client': request.client,
@@ -116,5 +115,6 @@ def edit_section_dashboard(request, section_id):
         'client': request.client,
         'section': section,
         'form': form,
+        'hero_features': hero_features(request.client),
     }
     return render_tenant_template(request, 'dashboard/edit_section.html', context)

@@ -1,0 +1,48 @@
+{% comment %}
+DASH-03a: lista de servicios con sus acciones. Cada acción responde con esta misma lista y htmx la
+reemplaza entera. La pantalla que la incluye debe cargar partials/htmx.html. Los botones llevan id
+para que htmx devuelva el foco tras reemplazar; los que no aplican usan aria-disabled (no disabled)
+por lo mismo.
+Recibe: services.
+{% endcomment %}
+<div id="service-list"{% if dash_perms.edit_content %} hx-target="this" hx-swap="outerHTML" hx-sync="this:drop" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'{% endif %}
+     class="overflow-hidden bg-white rounded-xl border border-slate-200 divide-y divide-slate-100">
+    {% for service in services %}
+    <div class="sm:flex sm:items-center">
+        <div class="min-w-0 sm:flex-1">
+            {% url 'edit_service_dashboard' service.id as edit_url %}
+            {% include 'dashboard/partials/content_row.html' with item=service title=service.name detail=service.description note=service.price_text section_type='service' featured=service.is_featured hidden_label='Oculto' %}
+        </div>
+        {% if dash_perms.edit_content %}
+        {% with button='flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary aria-disabled:cursor-default aria-disabled:text-slate-300 aria-disabled:hover:bg-transparent [&.htmx-request]:opacity-50' %}
+        <div class="flex items-center px-2 pb-1 sm:py-1">
+            <button type="button" id="service-{{ service.id }}-active" class="{{ button }}"
+                    hx-post="{% url 'toggle_service_active' service.id %}"
+                    aria-label="{% if service.is_active %}Ocultar{% else %}Mostrar{% endif %} {{ service.name }}">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M2.46 12C3.73 7.94 7.52 5 12 5s8.27 2.94 9.54 7c-1.27 4.06-5.06 7-9.54 7s-8.27-2.94-9.54-7zM15 12a3 3 0 11-6 0 3 3 0 016 0z{% if service.is_active %}M4 4l16 16{% endif %}"/></svg>
+                {% if service.is_active %}Ocultar{% else %}Mostrar{% endif %}
+            </button>
+            <button type="button" id="service-{{ service.id }}-featured" class="{{ button }}"
+                    hx-post="{% url 'toggle_service_featured' service.id %}"
+                    aria-label="{% if service.is_featured %}No destacar{% else %}Destacar{% endif %} {{ service.name }}">
+                <svg class="h-5 w-5{% if service.is_featured %} text-amber-500{% endif %}" fill="{% if service.is_featured %}currentColor{% else %}none{% endif %}" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>
+                {% if service.is_featured %}No destacar{% else %}Destacar{% endif %}
+            </button>
+            {% if services|length > 1 %}
+            <button type="button" id="service-{{ service.id }}-up" class="{{ button }} ml-auto sm:ml-0"
+                    {% if forloop.first %}aria-disabled="true"{% else %}hx-post="{% url 'reorder_services' %}" hx-vals='{"move": "{{ service.id }}", "direction": "up"}'{% endif %}
+                    aria-label="Subir {{ service.name }}">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 19V5m-6 6l6-6 6 6"/></svg>
+            </button>
+            <button type="button" id="service-{{ service.id }}-down" class="{{ button }}"
+                    {% if forloop.last %}aria-disabled="true"{% else %}hx-post="{% url 'reorder_services' %}" hx-vals='{"move": "{{ service.id }}", "direction": "down"}'{% endif %}
+                    aria-label="Bajar {{ service.name }}">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 5v14m6-6l-6 6-6-6"/></svg>
+            </button>
+            {% endif %}
+        </div>
+        {% endwith %}
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>

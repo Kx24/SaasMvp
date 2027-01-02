@@ -14,7 +14,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.http import JsonResponse
+from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
@@ -23,6 +23,7 @@ from apps.core.cloudinary_utils import (
     delete_from_cloudinary,
     get_cloudinary_folder,
     media_usage_links_map,
+    release_cloudinary_file,
     usage_labels,
 )
 from apps.core.rate_limit import RateLimiter
@@ -36,7 +37,7 @@ from apps.tenants.modules import (
 )
 
 from ..media import MediaAssetInUse, delete_media_asset, parse_video_url
-from ..models import MediaAsset
+from ..models import MediaAsset, Section, Service
 
 logger = logging.getLogger(__name__)
 
@@ -234,6 +235,14 @@ def media_embed_add(request):
 # MOD-01 parte 2a: pantalla "Medios" y borrado
 # ============================================================
 
+def _add_usages(client, assets):
+    """Deja en cada medio ``usage_links`` y ``usages`` (rótulos), como los pide media_tile.html."""
+    links = media_usage_links_map(client, [a.pk for a in assets])
+    for asset in assets:
+        asset.usage_links = links[asset.pk]
+        asset.usages = usage_labels(asset.usage_links)
+
+
 @tenant_permission_required('view_dashboard')
 @module_required('media')
 def dashboard_media(request):
@@ -242,10 +251,7 @@ def dashboard_media(request):
     limit = limit_for(client, 'media')
     assets = list(
         MediaAsset.objects.filter(client=client, is_active=True).order_by('-created_at'))
-    links = media_usage_links_map(client, [a.pk for a in assets])
-    for asset in assets:
-        asset.usage_links = links[asset.pk]
-        asset.usages = usage_labels(asset.usage_links)
+    _add_usages(client, assets)
     return render(request, 'dashboard/media.html', {
         'media_assets': assets,
         'media_used': used,
@@ -278,6 +284,43 @@ def media_delete(request, asset_id):
         return redirect('dashboard_media')
     messages.success(request, 'Medio borrado.')
     return redirect('dashboard_media')
+
+
+# Lugar -> (modelo, referencia al pool, campo viejo). Los arma media_usage_links_map.
+USAGE_PLACES = {
+    'section-image': (Section, 'image_media', 'image'),
+    'section-background': (Section, 'background_media', 'background_image'),
+    'service-image': (Service, 'image_media', 'image'),
+}
+
+
+@require_POST
+@tenant_permission_required('edit_content')
+@module_required('media')
+def media_usage_clear(request, asset_id):
+    """Quita la foto de un lugar del sitio (DASH-11). Responde su ficha, para htmx.
+
+    Si en ese lugar ya hay otra foto (pantalla vieja), no cambia nada.
+    """
+    asset = tenant_object_or_404(request, MediaAsset, id=asset_id)
+    raw_id = request.POST.get('object', '')
+    place = USAGE_PLACES.get(request.POST.get('place'))
+    if place is None or not raw_id.isdecimal():
+        return HttpResponseBadRequest('Lugar no válido.')
+
+    model, media_field, old_field = place
+    obj = model.objects.filter(
+        client=request.client, pk=int(raw_id), **{media_field: asset}).first()
+    if obj:
+        old_file = str(getattr(obj, old_field) or '')
+        setattr(obj, media_field, None)
+        # El campo viejo también: sin la referencia al pool, el sitio mostraría ese.
+        setattr(obj, old_field, None)
+        obj.save(update_fields=[media_field, old_field])
+        release_cloudinary_file(old_file, exclude=(model, obj.pk))
+
+    _add_usages(request.client, [asset])
+    return render(request, 'dashboard/partials/media_tile.html', {'asset': asset, 'reopen': True})
 
 
 # ============================================================

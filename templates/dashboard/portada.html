@@ -23,15 +23,15 @@
             Tu diseño muestra una imagen junto al título de la portada. Si no subes ninguna, se muestra
             la ilustración del tema. La imagen se cambia en la sección Hero.
         </p>
-        {% if hero_section.image %}
+        {% if hero_section.has_image %}
         <div class="mt-4 w-full h-40 rounded-xl overflow-hidden bg-slate-100">
-            <img src="{% cloudinary_url hero_section.image width=800 height=320 crop="fill" quality="auto" fetch_format="auto" %}" alt="Imagen actual del hero" class="w-full h-full object-cover">
+            <img src="{{ hero_section.get_image_url }}" alt="Imagen actual del hero" class="w-full h-full object-cover">
         </div>
         {% endif %}
 {% if dash_perms.edit_content %}
         <a href="{% url 'edit_section_dashboard' hero_section.id %}"
            class="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary-a11y px-4 py-2.5 text-sm font-semibold text-white hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30">
-            {% if hero_section.image %}Cambiar imagen{% else %}Agregar imagen{% endif %}
+            {% if hero_section.has_image %}Cambiar imagen{% else %}Agregar imagen{% endif %}
         </a>
 {% endif %}
     </div>

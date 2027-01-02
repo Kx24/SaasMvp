@@ -226,5 +226,5 @@ class PickerAssignTests(DashboardTestCase):
     def test_edit_forms_render_picker_button(self):
         section = self.section()
         html = self.get(reverse('edit_section_dashboard', args=[section.id])).content.decode()
-        self.assertIn('Elegir de Medios', html)
+        self.assertIn('Elegir de tus fotos', html)
         self.assertIn(reverse('media_pool'), html)

@@ -713,37 +713,45 @@ def release_cloudinary_file(public_id, exclude=None, resource_type='image',
 
 
 def media_usage_links_map(client, asset_ids) -> dict:
-    """``{asset_id: [{'label', 'url'}, ...]}``: dónde se usa cada medio y dónde se cambia.
+    """``{asset_id: [{'label', 'url', 'place', 'object', 'visible'}, ...]}``: dónde se usa cada medio.
 
     Cuatro consultas para cualquier cantidad de medios; solo filas del tenant.
     ``url`` es None si el dashboard no ofrece una pantalla para cambiarlo: el fondo
-    solo se edita en el hero y las fotos de galería exigen su módulo.
+    solo se edita en el hero (si el tema lo dibuja) y las fotos de galería exigen su módulo.
+    ``place`` y ``object`` son los datos para quitarlo (``media_usage_clear``); None en
+    galería y portada, donde quitar la foto borraría también su título y su texto.
+    ``visible`` es False si el tema no dibuja ese lugar.
     """
     from django.db.models import Q
     from django.urls import reverse
 
     from apps.tenants.modules import is_enabled
+    from apps.tenants.themes import hero_features
     from apps.website.models import GalleryItem, Section, Service
 
     usages = {pk: [] for pk in asset_ids}
     if not usages:
         return usages
 
-    def add(pk, label, url):
-        usages[pk].append({'label': label, 'url': url})
+    def add(pk, label, url, place=None, obj=None, visible=True):
+        usages[pk].append({'label': label, 'url': url, 'place': place,
+                           'object': obj.pk if obj else None, 'visible': visible})
+
+    draws_background = 'background' in hero_features(client)
 
     for section in Section.objects.filter(client=client).filter(
             Q(image_media__in=usages) | Q(background_media__in=usages)).order_by('order', 'pk'):
         name = section.title or section.get_section_type_display()
         url = reverse('edit_section_dashboard', args=[section.pk])
         if section.image_media_id in usages:
-            add(section.image_media_id, f'Sección «{name}»', url)
+            add(section.image_media_id, f'Sección «{name}»', url, 'section-image', section)
         if section.background_media_id in usages:
-            add(section.background_media_id, f'Fondo de «{name}»',
-                url if section.section_type == 'hero' else None)
+            visible = section.section_type == 'hero' and draws_background
+            add(section.background_media_id, f'Fondo de «{name}»', url if visible else None,
+                'section-background', section, visible)
     for service in Service.objects.filter(client=client, image_media__in=usages).order_by('order', 'pk'):
         add(service.image_media_id, f'Servicio «{service.name}»',
-            reverse('edit_service_dashboard', args=[service.pk]))
+            reverse('edit_service_dashboard', args=[service.pk]), 'service-image', service)
     for item in GalleryItem.objects.filter(client=client, media__in=usages).select_related(
             'section').order_by('order', 'pk'):
         editable = item.role != 'gallery' or is_enabled(client, 'gallery')

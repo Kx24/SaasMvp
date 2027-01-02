@@ -27,7 +27,7 @@ async function openAboutEditor(page) {
   await page.waitForURL(/\/dashboard\/section\/\d+\/edit\/$/);
 }
 
-const openButton = (page) => page.getByRole('button', { name: 'Elegir de Medios' }).first();
+const openButton = (page) => page.getByRole('button', { name: 'Elegir de tus fotos' }).first();
 const dialog = (page) => page.getByRole('dialog');
 
 test.describe('selector de medios', () => {
@@ -46,6 +46,24 @@ test.describe('selector de medios', () => {
     // Escape cierra y el foco vuelve al botón que lo abrió.
     await page.keyboard.press('Escape');
     await expect(dialog(page)).toBeHidden();
+    await expect(openButton(page)).toBeFocused();
+  });
+
+  test('selector: Escape cierra aunque las fotos sigan cargando', async ({ page }) => {
+    await login(page, PICKER, OWNER);
+    await openAboutEditor(page);
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    await page.route('**/dashboard/media/pool/*', async (route) => { await held; await route.continue(); });
+    await openButton(page).click();
+    await expect(dialog(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog(page)).toBeHidden();
+    await expect(openButton(page)).toBeFocused();
+    // Al terminar la carga, el foco no vuelve al modal cerrado.
+    const loaded = page.waitForResponse(/\/dashboard\/media\/pool\//);
+    release();
+    await loaded;
     await expect(openButton(page)).toBeFocused();
   });
 
@@ -151,7 +169,7 @@ test.describe('selector de medios', () => {
       page.waitForURL(/\/dashboard\/sections\/?$/),
       page.click('button[type="submit"]'),
     ]);
-    await expect(page.getByRole('button', { name: 'Elegir de Medios' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Elegir de tus fotos' })).toHaveCount(0);
     const response = await page.goto(`${PICKER}/dashboard/media/pool/`);
     expect(response.status()).toBe(403);
   });

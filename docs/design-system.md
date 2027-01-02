@@ -228,7 +228,7 @@ compartido). Equivalencia de HTML: `apps/core/tests/test_component_hero_ctas.py`
 
 ### Selector de medios (`components/dashboard/media_picker.html`, BOLT-91 / MOD-01 3b-3)
 
-Componente **del dashboard** (no de los temas públicos): botón "Elegir de Medios" + modal con la
+Componente **del dashboard** (no de los temas públicos): botón "Elegir de tus fotos" + modal con la
 grilla del pool de imágenes del tenant. Va dentro del `<form>` existente; el id elegido viaja en
 un `<input type="hidden">` y se guarda con el "Guardar" de siempre.
 

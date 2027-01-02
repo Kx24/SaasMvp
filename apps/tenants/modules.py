@@ -123,6 +123,7 @@ MODULES = (
         url_names=(
             'dashboard_media',
             'media_delete',
+            'media_usage_clear',
             'media_upload_signature',
             'media_upload_signature_batch',
             'media_upload_confirm',

@@ -27,6 +27,7 @@ FIXTURE = Path(__file__).parent / 'tests_data' / 'platform_home.html'
 def normalize(html):
     html = re.sub(r'(name=["\']csrfmiddlewaretoken["\'] value=["\'])[^"\']*', r'\1X', html)
     html = re.sub(r'(csrf[-_]?token["\']?\s*[:=]\s*["\'])[^"\']*', r'\1X', html, flags=re.I)
+    html = re.sub(r'© 20\d\d', '© YEAR', html)  # la fixture guarda el año de su captura
     return re.sub(r'\s+', ' ', html).strip()
 
 
@@ -82,4 +83,4 @@ class ThemeTreeTest(TestCase):
         if os.environ.get('GENERATE_PLATFORM_FIXTURE'):
             FIXTURE.parent.mkdir(exist_ok=True)
             FIXTURE.write_text(normalize(html), encoding='utf-8')
-        self.assertEqual(normalize(html), FIXTURE.read_text(encoding='utf-8'))
+        self.assertEqual(normalize(html), normalize(FIXTURE.read_text(encoding='utf-8')))

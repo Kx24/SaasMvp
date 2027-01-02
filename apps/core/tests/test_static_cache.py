@@ -1,5 +1,5 @@
 """
-PERF-03: CSS y JS con hash en el nombre y caché larga en producción, sin htmx.
+PERF-03: CSS y JS con hash en el nombre y caché larga en producción; htmx solo en el dashboard.
 
 `STATICFILES_STORAGE` dejó de leerse en Django 5.1: producción servía los
 estáticos sin hash y con `max-age=60`, así que el celular los volvía a pedir
@@ -91,15 +91,23 @@ class ProductionStaticCacheTestCase(SimpleTestCase):
                 self.assertIn('immutable', cache_control)
 
 
-class NoHtmxTestCase(SimpleTestCase):
-    """Se cargaba desde unpkg en `<head>` sin `defer` y nadie lo usaba."""
+class HtmxOnlyInDashboardTestCase(SimpleTestCase):
+    """htmx solo en el dashboard y desde `static/` (DASH-03a); los sitios públicos no lo cargan."""
 
-    def test_no_template_loads_htmx(self):
-        offenders = [
-            str(t.relative_to(BASE_DIR)) for t in _templates()
-            if re.search(r'htmx|unpkg', t.read_text(encoding='utf-8'), re.I)
+    def _offenders(self, pattern, templates):
+        return [
+            str(t.relative_to(BASE_DIR)) for t in templates
+            if re.search(pattern, t.read_text(encoding='utf-8'), re.I)
         ]
-        self.assertEqual(offenders, [])
+
+    def test_public_templates_do_not_load_htmx(self):
+        dashboard = BASE_DIR / 'templates' / 'dashboard'
+        public = [t for t in _templates() if dashboard not in t.parents]
+        self.assertTrue(public)
+        self.assertEqual(self._offenders(r'htmx|\bhx-', public), [])
+
+    def test_no_template_loads_from_unpkg(self):
+        self.assertEqual(self._offenders(r'unpkg', _templates()), [])
 
     def test_csp_no_longer_allows_unpkg(self):
         self.assertNotIn('https://unpkg.com', CONTENT_SECURITY_POLICY['DIRECTIVES']['script-src'])
