@@ -1,0 +1,22 @@
+{% comment %}
+DASH-03a: htmx para una pantalla del dashboard, con su aviso de error. Incluirlo una vez por
+pantalla y solo donde se usa; los sitios públicos no lo cargan.
+El servidor puede anunciar un resultado con la cabecera HX-Trigger {"dash:done": "texto"}.
+{% endcomment %}
+{% load static %}
+<p id="htmx-status" role="status" class="sr-only"></p>
+<div role="alert"
+     class="pointer-events-none fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+68px)] z-40 flex justify-center lg:bottom-6 lg:left-64">
+    <div id="htmx-error" hidden
+         class="pointer-events-auto flex max-w-md items-center gap-2 rounded-xl border border-red-200 bg-red-50 py-1 pl-4 pr-1 text-sm text-red-800 shadow-lg [&[hidden]]:hidden">
+        <span data-error-text class="py-2"></span>
+        <button type="button" data-error-reload
+                class="min-h-[44px] flex-shrink-0 rounded-lg px-3 font-semibold text-red-800 transition-colors hover:bg-red-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600 [&[hidden]]:hidden">Recargar</button>
+        <button type="button" data-error-close aria-label="Cerrar aviso"
+                class="flex min-h-[44px] min-w-[44px] flex-shrink-0 items-center justify-center rounded-lg text-red-800 transition-colors hover:bg-red-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+    </div>
+</div>
+<script defer src="{% static 'js/vendor/htmx.min.js' %}"></script>
+<script defer src="{% static 'js/dashboard/htmx_notice.js' %}"></script>

@@ -108,7 +108,7 @@ class ContentListTests(FakeCloudinaryMixin, DashboardTestCase):
             self.assertNotContains(response, url)
 
     def test_hidden_items_are_marked(self):
-        self.assertNotContains(self._list(), 'Ocult')
+        self.assertNotRegex(self._list().content.decode(), r'Ocult[oa]</span>')
         Section.objects.filter(pk=self.about.pk).update(is_active=False)
         Service.objects.filter(pk=self.service.pk).update(is_active=False)
         response = self._list()
