@@ -13,7 +13,6 @@ Su fixture captura el footer genérico global (la intención de `base.html`);
 esa es la única diferencia visible y queda declarada en la card.
 """
 import re
-from datetime import date
 from pathlib import Path
 from types import SimpleNamespace as NS
 
@@ -47,9 +46,8 @@ CASES = {
 def normalize_html(html):
     html = re.sub(r'<!--.*?-->', '', html, flags=re.S)
     html = re.sub(r'class="([^"]*)"', lambda m: 'class="%s"' % ' '.join(m.group(1).split()), html)
-    html = html.replace('© %s' % date.today().year, '© YEAR')
-    # La fixture default se capturó con el año fijo (DEUDA-12 lo volvió {% now "Y" %}).
-    html = html.replace('© 2024', '© YEAR')
+    # El año sale de {% now "Y" %} y cada fixture guarda el de su captura.
+    html = re.sub(r'© 20\d\d', '© YEAR', html)
     html = re.sub(r'\s+', ' ', html)
     return re.sub(r'>\s+<', '><', html).strip()
 
