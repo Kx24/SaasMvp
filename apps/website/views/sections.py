@@ -8,6 +8,7 @@ from apps.core.cloudinary_utils import release_cloudinary_file
 from apps.core.template_resolver import render_tenant_template
 from apps.core.tenant_objects import tenant_object_or_404
 from apps.tenants.modules import limit_for
+from apps.tenants.themes import hero_features
 
 from ..forms import SectionForm
 from ..models import Section
@@ -114,5 +115,6 @@ def edit_section_dashboard(request, section_id):
         'client': request.client,
         'section': section,
         'form': form,
+        'hero_features': hero_features(request.client),
     }
     return render_tenant_template(request, 'dashboard/edit_section.html', context)

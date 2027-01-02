@@ -27,7 +27,7 @@ async function openAboutEditor(page) {
   await page.waitForURL(/\/dashboard\/section\/\d+\/edit\/$/);
 }
 
-const openButton = (page) => page.getByRole('button', { name: 'Elegir de Medios' }).first();
+const openButton = (page) => page.getByRole('button', { name: 'Elegir de tus fotos' }).first();
 const dialog = (page) => page.getByRole('dialog');
 
 test.describe('selector de medios', () => {
@@ -169,7 +169,7 @@ test.describe('selector de medios', () => {
       page.waitForURL(/\/dashboard\/sections\/?$/),
       page.click('button[type="submit"]'),
     ]);
-    await expect(page.getByRole('button', { name: 'Elegir de Medios' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Elegir de tus fotos' })).toHaveCount(0);
     const response = await page.goto(`${PICKER}/dashboard/media/pool/`);
     expect(response.status()).toBe(403);
   });

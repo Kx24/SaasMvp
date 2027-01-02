@@ -1,6 +1,9 @@
-{% comment %}MOD-01 parte 2a: miniatura de un medio. Siempre thumbnail_url (una HEIC no se muestra con la URL original).{% endcomment %}
+{% comment %}
+MOD-01 parte 2a: miniatura de un medio. Siempre thumbnail_url (una HEIC no se muestra con la URL original).
+Recibe asset con usage_links y usages (_add_usages). reopen: la respuesta de "Quitar" (DASH-11), con el aviso abierto.
+{% endcomment %}
 {% with thumb=asset.thumbnail_url %}
-<li class="group relative aspect-square bg-slate-100 rounded-md lg:rounded-xl lg:border lg:border-slate-200 overflow-hidden">
+<li id="media-tile-{{ asset.id }}" class="group relative aspect-square bg-slate-100 rounded-md lg:rounded-xl lg:border lg:border-slate-200 overflow-hidden">
     {% if thumb %}
     <img src="{{ thumb }}" alt="{{ asset.alt_text|default:asset.title }}"
          loading="lazy" class="w-full h-full object-cover">
@@ -32,7 +35,7 @@
           {% else %}onsubmit="return confirm('¿Borrar este medio? No se puede deshacer.');"{% endif %}
           class="absolute top-0 right-0 lg:top-2 lg:right-2 opacity-100 [@media(hover:hover)_and_(min-width:1024px)]:opacity-0 [@media(hover:hover)_and_(min-width:1024px)]:group-hover:opacity-100 [@media(hover:hover)_and_(min-width:1024px)]:focus-within:opacity-100 transition-opacity">
         {% csrf_token %}
-        <button type="submit"
+        <button type="submit" id="media-delete-{{ asset.id }}"
                 aria-label="Borrar {% if asset.title %}{{ asset.title }}{% elif asset.kind == 'embed' %}video{% else %}foto{% endif %}"
                 class="w-11 h-11 lg:w-9 lg:h-9 rounded-full flex items-center justify-center text-slate-700 hover:text-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-slate-700">
             <span class="w-8 h-8 lg:w-9 lg:h-9 bg-white rounded-full shadow flex items-center justify-center" aria-hidden="true">
@@ -43,7 +46,7 @@
             </span>
         </button>
     </form>
-    {% if asset.usage_links %}{% include 'dashboard/partials/media_usage_dialog.html' %}{% endif %}
+    {% if asset.usage_links or reopen %}{% include 'dashboard/partials/media_usage_dialog.html' %}{% endif %}
     {% endif %}
 </li>
 {% endwith %}

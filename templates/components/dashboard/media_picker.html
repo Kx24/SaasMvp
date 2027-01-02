@@ -1,12 +1,12 @@
 {% comment %}
-Selector de medios (MOD-01 3b-3): botón "Elegir de Medios" + modal con la grilla del pool.
+Selector de medios (MOD-01 3b-3): botón "Elegir de tus fotos" + modal con la grilla del pool.
 Va DENTRO del <form> de la pantalla; el id elegido viaja en <input type="hidden" name="{{ field }}">.
 Requiere cargar static/js/dashboard/media_picker.js en {% block extra_head %} (sin defer).
 
 Parámetros:
   field       nombre del input oculto: "image_media_id" | "background_media_id"  (obligatorio)
   uid         sufijo único para los ids de esta instancia, p. ej. "image"      (obligatorio)
-  title       título del modal                                                   (por defecto "Elegir de Medios")
+  title       título del modal                                                   (por defecto "Elegir de tus fotos")
   file_input  id del <input type="file"> viejo, para descartar la elección si se sube un archivo (opcional)
 Sin el módulo `media` o sin permiso `edit_content` no pinta nada (ver context processor `media_picker`).
 {% endcomment %}
@@ -20,7 +20,7 @@ Sin el módulo `media` o sin permiso `edit_content` no pinta nada (ver context p
         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
         </svg>
-        Elegir de Medios
+        Elegir de tus fotos
     </button>
 
     {# Vista previa de lo elegido: no se guarda hasta pulsar "Guardar". #}
@@ -44,7 +44,7 @@ Sin el módulo `media` o sin permiso `edit_content` no pinta nada (ver context p
              class="flex h-full w-full flex-col bg-white lg:h-auto lg:max-h-[85vh] lg:max-w-3xl lg:rounded-2xl lg:shadow-xl">
 
             <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-                <h2 id="picker-title-{{ uid }}" class="text-base font-semibold text-slate-900">{{ title|default:"Elegir de Medios" }}</h2>
+                <h2 id="picker-title-{{ uid }}" class="text-base font-semibold text-slate-900">{{ title|default:"Elegir de tus fotos" }}</h2>
                 <button type="button" @click="close()" aria-label="Cerrar"
                         class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>

@@ -64,6 +64,7 @@ SERVICES_TENANT = {
     'primary_color': '#0b5fa5',
 }
 SERVICES_OWNER = {'username': 'owner-servicios-e2e', 'password': DASHBOARD_OWNER['password']}
+SERVICES_IMAGE = 'tenants/servicios-e2e/media/e2e-en-uso'
 PICKER_IMAGES = tuple(f'tenants/picker-e2e/media/e2e-pick-{n}' for n in (1, 2, 3))
 
 # domain usa *.localhost: todo resolver de SO/browser moderno lo manda a
@@ -241,6 +242,12 @@ class Command(BaseCommand):
                 client=client, name=name,
                 defaults={'description': 'Servicio de prueba.', 'is_active': True,
                           'is_featured': False, 'order': position * 10})
+        # DASH-11: una foto usada en dos lugares (el E2E la quita de ambos).
+        photo, _ = MediaAsset.objects.get_or_create(
+            client=client, kind=MediaAsset.KIND_IMAGE, image=SERVICES_IMAGE,
+            defaults={'format': 'jpg'})
+        Service.objects.filter(client=client, name='Urgencias').update(image_media=photo)
+        Section.objects.filter(client=client, section_type='contact').update(image_media=photo)
 
     def _seed_user(self, client, creds, role):
         user, _ = User.objects.get_or_create(username=creds['username'])

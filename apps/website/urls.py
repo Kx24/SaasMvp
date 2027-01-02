@@ -63,6 +63,7 @@ urlpatterns = [
     path('dashboard/gallery/<int:item_id>/toggle/', views.gallery_item_toggle, name='gallery_item_toggle'),
     path('dashboard/media/', views.dashboard_media, name='dashboard_media'),
     path('dashboard/media/<int:asset_id>/borrar/', views.media_delete, name='media_delete'),
+    path('dashboard/media/<int:asset_id>/quitar/', views.media_usage_clear, name='media_usage_clear'),
     path('dashboard/media/firma/', views.media_upload_signature, name='media_upload_signature'),
     path('dashboard/media/firma-lote/', views.media_upload_signature_batch,
          name='media_upload_signature_batch'),
