@@ -49,6 +49,24 @@ test.describe('selector de medios', () => {
     await expect(openButton(page)).toBeFocused();
   });
 
+  test('selector: Escape cierra aunque las fotos sigan cargando', async ({ page }) => {
+    await login(page, PICKER, OWNER);
+    await openAboutEditor(page);
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    await page.route('**/dashboard/media/pool/*', async (route) => { await held; await route.continue(); });
+    await openButton(page).click();
+    await expect(dialog(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog(page)).toBeHidden();
+    await expect(openButton(page)).toBeFocused();
+    // Al terminar la carga, el foco no vuelve al modal cerrado.
+    const loaded = page.waitForResponse(/\/dashboard\/media\/pool\//);
+    release();
+    await loaded;
+    await expect(openButton(page)).toBeFocused();
+  });
+
   test('selector: muestra la grilla del pool', async ({ page }) => {
     await login(page, PICKER, OWNER);
     await openAboutEditor(page);
